@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.p8
+ios/App/Pods/
+ios/App/build/
+ios/App/output/
+DerivedData/
+xcuserdata/

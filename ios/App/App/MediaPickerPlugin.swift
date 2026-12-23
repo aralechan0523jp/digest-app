@@ -25,10 +25,16 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pickingVideo = true
 
     // 読み込み中オーバーレイ（メインスレッドでのみ触る）
+    // 動画1本ごとに名前・進捗バー・％／✓ を並べ、全体進捗も出す。
     private var loadingOverlay: UIView?
-    private var progressView: UIProgressView?
-    private var progressLabel: UILabel?
-    private var loadProgresses: [Progress] = []
+    private var overallProgressView: UIProgressView?
+    private var overallLabel: UILabel?
+    private var rowProgressViews: [UIProgressView] = []
+    private var rowStatusLabels: [UILabel] = []
+    private var loadProgresses: [Progress?] = []
+    private var loadCompleted: [Bool] = []
+    private var loadFailed: [Bool] = []
+    private var loadingIsVideo = true
     private var progressTimer: Timer?
     private var loadingGeneration = 0
 
@@ -72,13 +78,18 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - 読み込み中オーバーレイ
 
     /// 選択確定の瞬間に呼ぶ。ピッカーが閉じるアニメーションの下に置くので、
-    /// 閉じ終わる前から「読み込み中…」が見える。キャンセル時は呼ばない。
-    private func showLoadingOverlay(count: Int, isVideo: Bool) {
+    /// 閉じ終わる前から読み込み表示が見える。キャンセル時は呼ばない。
+    /// names は選択順の表示名（取れないものは「動画1」等を呼び出し側で入れる）。
+    private func showLoadingOverlay(names: [String], isVideo: Bool) {
         removeLoadingOverlay()
-        guard let presenter = bridge?.viewController else { return }
+        guard let presenter = bridge?.viewController, !names.isEmpty else { return }
+        loadingIsVideo = isVideo
 
         let teal = UIColor(red: 13.0 / 255.0, green: 148.0 / 255.0, blue: 136.0 / 255.0, alpha: 1.0)
         let dark = UIColor(red: 33.0 / 255.0, green: 51.0 / 255.0, blue: 47.0 / 255.0, alpha: 1.0)
+        let subColor = UIColor(red: 90.0 / 255.0, green: 116.0 / 255.0, blue: 110.0 / 255.0, alpha: 1.0)
+        let track = UIColor(red: 207.0 / 255.0, green: 232.0 / 255.0, blue: 226.0 / 255.0, alpha: 1.0)
+        let line = UIColor(red: 231.0 / 255.0, green: 227.0 / 255.0, blue: 216.0 / 255.0, alpha: 1.0)
 
         let overlay = UIView(frame: presenter.view.bounds)
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -88,57 +99,194 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let spinner = UIActivityIndicatorView(style: .large)
         spinner.color = teal
-        spinner.transform = CGAffineTransform(scaleX: 1.15, y: 1.15)
         spinner.startAnimating()
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        let spinnerWrap = UIView()
+        spinnerWrap.translatesAutoresizingMaskIntoConstraints = false
+        spinnerWrap.heightAnchor.constraint(equalToConstant: 42).isActive = true
+        spinnerWrap.addSubview(spinner)
+        NSLayoutConstraint.activate([
+            spinner.centerXAnchor.constraint(equalTo: spinnerWrap.centerXAnchor),
+            spinner.centerYAnchor.constraint(equalTo: spinnerWrap.centerYAnchor)
+        ])
 
         let label = UILabel()
         label.text = "読み込み中…"
-        label.font = UIFont.systemFont(ofSize: 16, weight: .heavy)
+        label.font = UIFont.systemFont(ofSize: 18, weight: .heavy)
         label.textColor = dark
+        label.textAlignment = .center
 
-        let subLabel = UILabel()
-        if isVideo {
-            subLabel.text = count > 1 ? "\(count)本の動画を読み込んでいます" : "動画を読み込んでいます"
-        } else {
-            subLabel.text = count > 1 ? "\(count)枚の写真を読み込んでいます" : "写真を読み込んでいます"
+        let overall = UILabel()
+        overall.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        overall.textColor = subColor
+        overall.textAlignment = .center
+        overall.text = isVideo ? "0/\(names.count)本完了" : "0/\(names.count)枚完了"
+
+        let overallBar = UIProgressView(progressViewStyle: .default)
+        overallBar.progressTintColor = teal
+        overallBar.trackTintColor = track
+        overallBar.progress = 0
+        overallBar.layer.cornerRadius = 3
+        overallBar.clipsToBounds = true
+        overallBar.translatesAutoresizingMaskIntoConstraints = false
+        overallBar.heightAnchor.constraint(equalToConstant: 8).isActive = true
+
+        // 動画1本ごとの行（多い時はスクロール）
+        let listStack = UIStackView()
+        listStack.axis = .vertical
+        listStack.spacing = 8
+        listStack.translatesAutoresizingMaskIntoConstraints = false
+
+        rowProgressViews = []
+        rowStatusLabels = []
+        for (index, name) in names.enumerated() {
+            let card = UIView()
+            card.backgroundColor = .white
+            card.layer.cornerRadius = 16
+            card.layer.borderWidth = 1
+            card.layer.borderColor = line.cgColor
+            card.translatesAutoresizingMaskIntoConstraints = false
+            card.heightAnchor.constraint(equalToConstant: 58).isActive = true
+
+            let num = UILabel()
+            num.text = "\(index + 1)"
+            num.font = UIFont.systemFont(ofSize: 13, weight: .heavy)
+            num.textColor = teal
+            num.textAlignment = .center
+            num.backgroundColor = UIColor(red: 230.0 / 255.0, green: 244.0 / 255.0, blue: 241.0 / 255.0, alpha: 1.0)
+            num.layer.cornerRadius = 17
+            num.clipsToBounds = true
+            num.translatesAutoresizingMaskIntoConstraints = false
+
+            let nameLabel = UILabel()
+            nameLabel.text = name
+            nameLabel.font = UIFont.systemFont(ofSize: 13.5, weight: .bold)
+            nameLabel.textColor = dark
+            nameLabel.lineBreakMode = .byTruncatingMiddle
+            nameLabel.translatesAutoresizingMaskIntoConstraints = false
+
+            let status = UILabel()
+            status.text = "読み込み中…"
+            status.font = UIFont.systemFont(ofSize: 12, weight: .bold)
+            status.textColor = teal
+            status.textAlignment = .right
+            status.translatesAutoresizingMaskIntoConstraints = false
+            status.setContentHuggingPriority(.required, for: .horizontal)
+            status.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+            let bar = UIProgressView(progressViewStyle: .default)
+            bar.progressTintColor = teal
+            bar.trackTintColor = track
+            bar.progress = 0
+            bar.layer.cornerRadius = 3
+            bar.clipsToBounds = true
+            bar.translatesAutoresizingMaskIntoConstraints = false
+
+            card.addSubview(num)
+            card.addSubview(nameLabel)
+            card.addSubview(status)
+            card.addSubview(bar)
+            NSLayoutConstraint.activate([
+                num.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+                num.centerYAnchor.constraint(equalTo: card.centerYAnchor),
+                num.widthAnchor.constraint(equalToConstant: 34),
+                num.heightAnchor.constraint(equalToConstant: 34),
+                nameLabel.leadingAnchor.constraint(equalTo: num.trailingAnchor, constant: 11),
+                nameLabel.topAnchor.constraint(equalTo: card.topAnchor, constant: 9),
+                status.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -13),
+                status.topAnchor.constraint(equalTo: card.topAnchor, constant: 9),
+                status.leadingAnchor.constraint(greaterThanOrEqualTo: nameLabel.trailingAnchor, constant: 8),
+                bar.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
+                bar.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -13),
+                bar.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 8),
+                bar.heightAnchor.constraint(equalToConstant: 6)
+            ])
+            listStack.addArrangedSubview(card)
+            rowProgressViews.append(bar)
+            rowStatusLabels.append(status)
         }
-        subLabel.font = UIFont.systemFont(ofSize: 13)
-        subLabel.textColor = UIColor(red: 90.0 / 255.0, green: 116.0 / 255.0, blue: 110.0 / 255.0, alpha: 1.0)
 
-        let bar = UIProgressView(progressViewStyle: .default)
-        bar.progressTintColor = teal
-        bar.trackTintColor = UIColor(red: 207.0 / 255.0, green: 232.0 / 255.0, blue: 226.0 / 255.0, alpha: 1.0)
-        bar.alpha = 0
-        bar.layer.cornerRadius = 3
-        bar.clipsToBounds = true
-        bar.translatesAutoresizingMaskIntoConstraints = false
-        bar.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.addSubview(listStack)
+        let listHeight = min(CGFloat(names.count) * 66 - 8, 330)
+        NSLayoutConstraint.activate([
+            listStack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            listStack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            listStack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            listStack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            listStack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+            scroll.heightAnchor.constraint(equalToConstant: max(listHeight, 58))
+        ])
 
-        let percent = UILabel()
-        percent.font = UIFont.systemFont(ofSize: 12, weight: .bold)
-        percent.textColor = teal
-        percent.text = "0%"
-        percent.alpha = 0
+        // バナー広告モック（実広告は後でここへ）
+        let banner = UIView()
+        banner.backgroundColor = .white
+        banner.layer.cornerRadius = 18
+        banner.layer.borderWidth = 1.5
+        banner.layer.borderColor = line.cgColor
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        banner.heightAnchor.constraint(equalToConstant: 76).isActive = true
+        let bannerTitle = UILabel()
+        bannerTitle.text = "サボらんからのお知らせ"
+        bannerTitle.font = UIFont.systemFont(ofSize: 14.5, weight: .bold)
+        bannerTitle.textColor = dark
+        bannerTitle.textAlignment = .center
+        let bannerSub = UILabel()
+        bannerSub.text = "ここにバナー広告が入ります"
+        bannerSub.font = UIFont.systemFont(ofSize: 12, weight: .bold)
+        bannerSub.textColor = subColor
+        bannerSub.textAlignment = .center
+        let bannerTag = UILabel()
+        bannerTag.text = "広告"
+        bannerTag.font = UIFont.systemFont(ofSize: 10.5, weight: .heavy)
+        bannerTag.textColor = subColor
+        bannerTag.textAlignment = .center
+        bannerTag.layer.borderWidth = 1.5
+        bannerTag.layer.borderColor = line.cgColor
+        bannerTag.layer.cornerRadius = 10
+        bannerTag.clipsToBounds = true
+        bannerTag.translatesAutoresizingMaskIntoConstraints = false
+        bannerTag.widthAnchor.constraint(equalToConstant: 52).isActive = true
+        bannerTag.heightAnchor.constraint(equalToConstant: 21).isActive = true
+        let bannerStack = UIStackView(arrangedSubviews: [bannerTag, bannerTitle, bannerSub])
+        bannerStack.axis = .vertical
+        bannerStack.alignment = .center
+        bannerStack.spacing = 4
+        bannerStack.translatesAutoresizingMaskIntoConstraints = false
+        banner.addSubview(bannerStack)
+        NSLayoutConstraint.activate([
+            bannerStack.centerXAnchor.constraint(equalTo: banner.centerXAnchor),
+            bannerStack.centerYAnchor.constraint(equalTo: banner.centerYAnchor)
+        ])
 
-        let stack = UIStackView(arrangedSubviews: [spinner, label, subLabel, bar, percent])
+        let spacer = UIView()
+        let stack = UIStackView(arrangedSubviews: [spinnerWrap, label, overall, overallBar, scroll, spacer, banner])
         stack.axis = .vertical
-        stack.alignment = .center
-        stack.spacing = 14
-        stack.setCustomSpacing(8, after: label)
+        stack.alignment = .fill
+        stack.spacing = 12
+        stack.setCustomSpacing(6, after: label)
+        stack.setCustomSpacing(16, after: overallBar)
         stack.translatesAutoresizingMaskIntoConstraints = false
         overlay.addSubview(stack)
+        // スピナーだけ中央寄せ（stack は .fill なので幅制約で中央に置く）
         NSLayoutConstraint.activate([
-            stack.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
-            stack.centerYAnchor.constraint(equalTo: overlay.centerYAnchor)
+            stack.leadingAnchor.constraint(equalTo: overlay.leadingAnchor, constant: 28),
+            stack.trailingAnchor.constraint(equalTo: overlay.trailingAnchor, constant: -28),
+            stack.topAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.topAnchor, constant: 36),
+            stack.bottomAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.bottomAnchor, constant: -24)
         ])
 
         presenter.view.addSubview(overlay)
         presenter.view.bringSubviewToFront(overlay)
 
         loadingOverlay = overlay
-        progressView = bar
-        progressLabel = percent
-        loadProgresses = []
+        overallProgressView = overallBar
+        overallLabel = overall
+        loadProgresses = Array(repeating: nil, count: names.count)
+        loadCompleted = Array(repeating: false, count: names.count)
+        loadFailed = Array(repeating: false, count: names.count)
         loadingGeneration += 1
 
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
@@ -146,23 +294,72 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         RunLoop.main.add(timer, forMode: .common)
         progressTimer = timer
+        updateProgress()
+    }
+
+    /// 各ファイルの Progress を行に結び付ける（選択順の index）。
+    private func setLoadProgress(_ progress: Progress, at index: Int) {
+        guard index >= 0, index < loadProgresses.count else { return }
+        loadProgresses[index] = progress
+    }
+
+    /// 1本のコピーが終わったら呼ぶ（どのスレッドからでも可）。
+    private func markLoadFinished(at index: Int, success: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, index >= 0, index < self.loadCompleted.count else { return }
+            if success {
+                self.loadCompleted[index] = true
+            } else {
+                self.loadFailed[index] = true
+            }
+            self.updateProgress()
+        }
     }
 
     private func updateProgress() {
-        guard loadingOverlay != nil else { return }
-        let progresses = loadProgresses
-        if progresses.isEmpty { return }
-        var total = 0.0
-        for progress in progresses {
-            total += min(max(progress.fractionCompleted, 0.0), 1.0)
+        guard loadingOverlay != nil, !rowProgressViews.isEmpty else { return }
+        let count = rowProgressViews.count
+        let unit = loadingIsVideo ? "本" : "枚"
+        var doneCount = 0
+        var fractionSum = 0.0
+        var anyMeasured = false
+        // 進捗が取れない行は、バーがゆっくり満ち欠けして「動いてる」と分かるようにする
+        let pulse = 0.22 + 0.14 * sin(Date().timeIntervalSince1970 * 2.4)
+        for index in 0..<count {
+            let bar = rowProgressViews[index]
+            let status = rowStatusLabels[index]
+            if loadCompleted[index] {
+                doneCount += 1
+                fractionSum += 1.0
+                anyMeasured = true
+                bar.setProgress(1, animated: true)
+                status.text = "✓"
+                status.font = UIFont.systemFont(ofSize: 16, weight: .heavy)
+            } else if loadFailed[index] {
+                doneCount += 1
+                fractionSum += 1.0
+                bar.setProgress(1, animated: true)
+                status.text = "読み込めませんでした"
+                status.font = UIFont.systemFont(ofSize: 11, weight: .bold)
+                status.textColor = UIColor(red: 192.0 / 255.0, green: 57.0 / 255.0, blue: 43.0 / 255.0, alpha: 1.0)
+            } else if let progress = loadProgresses[index],
+                      progress.fractionCompleted > 0.01 {
+                let fraction = min(max(progress.fractionCompleted, 0.0), 1.0)
+                fractionSum += fraction
+                anyMeasured = true
+                bar.setProgress(Float(fraction), animated: true)
+                status.text = "\(Int((fraction * 100).rounded()))%"
+            } else {
+                bar.setProgress(Float(pulse), animated: true)
+                status.text = "読み込み中…"
+            }
         }
-        let average = total / Double(progresses.count)
-        // 進捗が取れない（ローカルファイル等）間はバーは出さず、スピナーだけ回す
-        if average > 0.01 {
-            progressView?.alpha = 1
-            progressLabel?.alpha = 1
-            progressView?.setProgress(Float(average), animated: true)
-            progressLabel?.text = "\(Int((average * 100).rounded()))%"
+        let overallFraction = fractionSum / Double(count)
+        overallProgressView?.setProgress(Float(overallFraction), animated: true)
+        if anyMeasured {
+            overallLabel?.text = "\(doneCount)/\(count)\(unit)完了 ・ 全体 \(Int((overallFraction * 100).rounded()))%"
+        } else {
+            overallLabel?.text = "\(doneCount)/\(count)\(unit)完了"
         }
     }
 
@@ -170,10 +367,14 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         progressTimer?.invalidate()
         progressTimer = nil
         loadProgresses = []
+        loadCompleted = []
+        loadFailed = []
+        rowProgressViews = []
+        rowStatusLabels = []
         loadingOverlay?.removeFromSuperview()
         loadingOverlay = nil
-        progressView = nil
-        progressLabel = nil
+        overallProgressView = nil
+        overallLabel = nil
     }
 
     /// JS が `hideLoading` を呼び損ねても画面が固まらないよう、数秒で自動的に消す。
@@ -193,7 +394,13 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
     public func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         // コピーを待たず、選択が確定したこの瞬間に表示する（キャンセル時は出さない）
         if !results.isEmpty {
-            showLoadingOverlay(count: results.count, isVideo: pickingVideo)
+            let names = results.enumerated().map { index, result -> String in
+                if let suggested = result.itemProvider.suggestedName, !suggested.isEmpty {
+                    return (suggested as NSString).lastPathComponent
+                }
+                return pickingVideo ? "動画\(index + 1)" : "写真\(index + 1)"
+            }
+            showLoadingOverlay(names: names, isVideo: pickingVideo)
         }
         picker.dismiss(animated: true, completion: nil)
         guard let call = savedCall else {
@@ -224,9 +431,12 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
             let typeId = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: baseType) ?? false })
                 ?? baseType.identifier
             group.enter()
-            let progress = provider.loadFileRepresentation(forTypeIdentifier: typeId) { url, _ in
+            let progress = provider.loadFileRepresentation(forTypeIdentifier: typeId) { [weak self] url, _ in
                 defer { group.leave() }
-                guard let url = url else { return }
+                guard let url = url else {
+                    self?.markLoadFinished(at: index, success: false)
+                    return
+                }
 
                 var name = provider.suggestedName ?? url.lastPathComponent
                 name = (name as NSString).lastPathComponent
@@ -242,6 +452,7 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
                     // url はこのクロージャを抜けると消えるので、ここでコピーする
                     try FileManager.default.copyItem(at: url, to: dest)
                 } catch {
+                    self?.markLoadFinished(at: index, success: false)
                     return
                 }
                 let mime = UTType(typeId)?.preferredMIMEType
@@ -250,9 +461,10 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
                 lock.lock()
                 collected[index] = ["path": dest.path, "name": name, "mime": mime]
                 lock.unlock()
+                self?.markLoadFinished(at: index, success: true)
             }
-            // iCloud からのダウンロード進捗をオーバーレイのバーに反映する
-            loadProgresses.append(progress)
+            // iCloud からのダウンロード進捗を、この動画の行のバーに反映する
+            setLoadProgress(progress, at: index)
         }
 
         group.notify(queue: .main) { [weak self] in

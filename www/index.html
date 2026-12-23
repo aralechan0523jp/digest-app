@@ -260,7 +260,10 @@ body:has(#step2.on,#step3.on) .gear-btn{top:calc(9px + env(safe-area-inset-top,0
 #step2 .page-head,#step3 .page-head{margin-top:14px}
 .done-head{margin-top:14px}
 
-.loading-overlay{position:fixed;inset:0;z-index:150;background:rgba(251,250,247,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#21332f}
+.loading-overlay{position:fixed;inset:0;z-index:150;background:#fdf6e7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#21332f}
+.loading-sub{font-size:13px;color:#5a746e;margin-top:-6px}
+.loading-bar-space{width:200px;height:4px;visibility:hidden}
+.loading-pct-space{font-size:12px;font-weight:700;line-height:1.2;visibility:hidden}
 .loading-overlay[hidden]{display:none!important}
 .loading-overlay .saboran{height:110px}
 .loading-overlay .cutting-anim{height:110px}
@@ -553,13 +556,13 @@ function pickMedia(){
   window.Capacitor.Plugins.MediaPicker.pick({type:"video", limit:0}).then(function(res){
     var items=(res && res.files) || [];
     if(!items.length) return;
-    /* 先にリストへ出して、半透明の読み込み中を重ねる */
+    /* 先にリストへ出して、不透明の読み込み中画面を重ねる */
     var placeholders=items.map(function(it){
       return {file:null,url:"",name:it.name||"file",duration:0,vw:0,vh:0,highlights:[],nativePath:it.path,loading:true};
     });
     state.items=state.items.concat(placeholders);
     renderFileList();
-    window.__showLoading();
+    window.__showLoading(items.length>1?items.length+"本の動画を読み込んでいます":"動画を読み込んでいます");
     hideNativeLoading();
     var chain=Promise.resolve();
     items.forEach(function(it,i){
@@ -616,6 +619,7 @@ function addFiles(files){
     return (f.type&&f.type.indexOf("video/")===0)||/\.(mp4|mov|m4v|webm)$/i.test(f.name);
   });
   if(!vids.length){ window.__hideLoading(); toast("動画ファイルを選んでね"); return; }
+  window.__showLoading(vids.length>1?vids.length+"本の動画を読み込んでいます":"動画を読み込んでいます");
   var added=vids.map(function(f){
     return {file:f,url:URL.createObjectURL(f),name:f.name,duration:0,vw:0,vh:0,highlights:[],nativePath:f.__nativePath||null};
   });
@@ -1254,10 +1258,10 @@ Array.prototype.forEach.call(list.querySelectorAll(".menu-item"),function(item){
 });
 })();
 </script>
-<div class="loading-overlay" id="loadingOverlay" hidden role="status" aria-label="読み込み中"><div class="saboran" role="img" aria-label="サボらん"></div><div class="loading-spinner" aria-hidden="true"></div><div class="loading-text">読み込み中…</div></div>
+<div class="loading-overlay" id="loadingOverlay" hidden role="status" aria-label="読み込み中"><div class="loading-spinner" aria-hidden="true"></div><div class="loading-text">読み込み中…</div><div class="loading-sub" id="loadingSub">動画を読み込んでいます</div><div class="loading-bar-space" aria-hidden="true"></div><div class="loading-pct-space" aria-hidden="true">0%</div></div>
 
 <script>
-window.__showLoading=function(){var o=document.getElementById("loadingOverlay");if(o)o.hidden=false;};
+window.__showLoading=function(sub){var o=document.getElementById("loadingOverlay");if(!o)return;var s=document.getElementById("loadingSub");if(s&&sub)s.textContent=sub;o.hidden=false;};
 window.__hideLoading=function(){var o=document.getElementById("loadingOverlay");if(o)o.hidden=true;};
 (function(){var b=document.getElementById("backTopBtn");if(b)b.addEventListener("click",function(){var t=document.getElementById("back2Btn");if(t)t.click();});})();
 </script>

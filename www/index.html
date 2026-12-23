@@ -241,7 +241,7 @@ body:has(#step1.on) #nav3 .lbl::before{content:"03 "}
 </style>
 
 <style id="step23-ui-20261223">
-/* steps 2-3: same small top-right flow as step 1; back leftmost, gear to its right */
+/* steps 2-3: gear fixed left (same as step 1), turquoise back pill to its right, small top-right flow */
 .steps{justify-content:flex-end;gap:14px;height:42px;align-items:center;padding:0}
 .step-arrow,.step-item .dot{display:none!important}
 .step-item{gap:0;min-width:0}
@@ -255,8 +255,8 @@ body:has(#step1.on) #nav3 .lbl::before{content:"03 "}
 #nav3 .lbl-short::before{content:"03 "}
 body:has(#step1.on) .gear-btn{top:calc(9px + env(safe-area-inset-top,0px))!important;left:28px;width:42px;height:42px;border:1px solid #e3e0d8;background:#fff;color:#33413c;box-shadow:none}
 body:has(#step2.on,#step3.on) .wrap{padding-left:28px;padding-right:28px;padding-top:calc(9px + env(safe-area-inset-top,0px))!important}
-body:has(#step2.on,#step3.on) .gear-btn{top:calc(9px + env(safe-area-inset-top,0px))!important;left:80px;width:42px;height:42px;border:1px solid #e3e0d8;background:#fff;color:#33413c;box-shadow:none}
-#step2 .back-btn,#step3 .back-btn{position:absolute;top:calc(9px + env(safe-area-inset-top,0px));left:28px;width:42px;height:42px;border:1px solid #e3e0d8;background:#fff;color:#33413c;box-shadow:none;z-index:30;font-size:22px;line-height:1}
+body:has(#step2.on,#step3.on) .gear-btn{top:calc(9px + env(safe-area-inset-top,0px))!important;left:28px;width:42px;height:42px;border:1px solid #e3e0d8;background:#fff;color:#33413c;box-shadow:none}
+#step2 .back-btn,#step3 .back-btn{position:absolute;top:calc(15px + env(safe-area-inset-top,0px));left:80px;height:30px;min-width:68px;padding:0 12px;border-radius:999px;border:1px solid #0d9488;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 16px rgba(13,148,136,.28);z-index:79;cursor:pointer}#step2 .back-btn .back-lab,#step3 .back-btn .back-lab{font-size:10px;font-weight:900;letter-spacing:.045em;line-height:1}#step2 .back-btn svg,#step3 .back-btn svg{display:block;flex:none}#step2 .back-btn:active,#step3 .back-btn:active{transform:scale(.96)}
 #step2 .page-head,#step3 .page-head{margin-top:14px}
 .done-head{margin-top:14px}
 
@@ -352,7 +352,7 @@ setTimeout(hide,4000);
     <!-- STEP 2 -->
     <section class="step" id="step2">
       <div class="page-head">
-        <button class="back-btn" id="back1Btn" type="button" aria-label="戻る">‹</button>
+        <button class="back-btn" id="back1Btn" type="button" aria-label="戻る"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><polygon points="16,2 16,18 3,10" fill="#ffffff"/></svg><span class="back-lab">戻る</span></button>
         <h2>ダイジェストの確認</h2>
       </div>
       <div class="scroll">
@@ -401,7 +401,7 @@ setTimeout(hide,4000);
     <!-- STEP 3 -->
     <section class="step" id="step3">
       <div class="page-head">
-        <button class="back-btn" id="back2Btn" type="button" aria-label="戻る">‹</button>
+        <button class="back-btn" id="back2Btn" type="button" aria-label="戻る"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><polygon points="16,2 16,18 3,10" fill="#ffffff"/></svg><span class="back-lab">戻る</span></button>
         <h2>作成・保存</h2>
       </div>
       <div class="scroll">

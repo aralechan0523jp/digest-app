@@ -541,6 +541,13 @@ function isNativePicker(){
       && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaPicker);
   }catch(e){ return false; }
 }
+function hideNativeLoading(){
+  /* ネイティブ側の読み込み中オーバーレイを消す（JS側表示へ引き継ぎ済み） */
+  try{
+    var mp=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaPicker;
+    if(mp && mp.hideLoading){ var p=mp.hideLoading(); if(p && p.catch) p.catch(function(){}); }
+  }catch(e){}
+}
 function pickMedia(){
   if(!isNativePicker()){ fileInput.click(); return; }
   window.Capacitor.Plugins.MediaPicker.pick({type:"video", limit:0}).then(function(res){
@@ -553,6 +560,7 @@ function pickMedia(){
     state.items=state.items.concat(placeholders);
     renderFileList();
     window.__showLoading();
+    hideNativeLoading();
     var chain=Promise.resolve();
     items.forEach(function(it,i){
       chain=chain.then(function(){
@@ -574,6 +582,7 @@ function pickMedia(){
       window.__hideLoading();
     });
   }).catch(function(err){
+    hideNativeLoading();
     window.__hideLoading();
     if(window.console) console.warn("MediaPicker failed", err);
     fileInput.click();

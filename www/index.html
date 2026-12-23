@@ -260,7 +260,7 @@ body:has(#step2.on,#step3.on) .gear-btn{top:calc(9px + env(safe-area-inset-top,0
 #step2 .page-head,#step3 .page-head{margin-top:14px}
 .done-head{margin-top:14px}
 
-.loading-overlay{position:fixed;inset:0;z-index:150;background:rgba(251,250,247,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#21332f}
+.loading-overlay{position:fixed;inset:0;z-index:150;background:rgba(251,250,247,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#21332f}
 .loading-overlay[hidden]{display:none!important}
 .loading-overlay .saboran{height:110px}
 .loading-overlay .cutting-anim{height:110px}
@@ -544,18 +544,35 @@ function isNativePicker(){
 function pickMedia(){
   if(!isNativePicker()){ fileInput.click(); return; }
   window.Capacitor.Plugins.MediaPicker.pick({type:"video", limit:0}).then(function(res){
-    var items=(res && res.files) || []; if(items.length) window.__showLoading();
-    var chain=Promise.resolve(), files=[];
-    items.forEach(function(it){
+    var items=(res && res.files) || [];
+    if(!items.length) return;
+    /* 先にリストへ出して、半透明の読み込み中を重ねる */
+    var placeholders=items.map(function(it){
+      return {file:null,url:"",name:it.name||"file",duration:0,vw:0,vh:0,highlights:[],nativePath:it.path,loading:true};
+    });
+    state.items=state.items.concat(placeholders);
+    renderFileList();
+    window.__showLoading();
+    var chain=Promise.resolve();
+    items.forEach(function(it,i){
       chain=chain.then(function(){
         var src=it.path.indexOf("file://")===0 ? it.path : "file://"+it.path;
         return fetch(window.Capacitor.convertFileSrc(src)).then(function(r){ return r.blob(); }).then(function(blob){
           var nf=new File([blob], it.name || "file", {type: it.mime || blob.type || ""});
-          nf.__nativePath=it.path; files.push(nf);
+          nf.__nativePath=it.path;
+          placeholders[i].file=nf;
+          placeholders[i].url=URL.createObjectURL(nf);
+          placeholders[i].loading=false;
+          renderFileList();
         });
       });
     });
-    return chain.then(function(){ if(files.length) addFiles(files); });
+    return chain.then(function(){
+      return Promise.all(placeholders.map(probe));
+    }).then(function(){
+      renderFileList();
+      window.__hideLoading();
+    });
   }).catch(function(err){
     window.__hideLoading();
     if(window.console) console.warn("MediaPicker failed", err);
@@ -849,17 +866,21 @@ function analyze(){
   state.analyzing=true;
   $("analyzePane").hidden=false; $("confirmPane").hidden=true;
   $("errBox2").hidden=true; $("toStep3Btn").disabled=true;
-  var totalDur=state.srcTotal||1, doneDur=0;
+  var totalDur=state.srcTotal||1, doneDur=0, maxPct=0;
+  $("analyzeBar").style.width="0%";
   var chain=Promise.resolve();
   state.items.forEach(function(item,i){
     chain=chain.then(function(){
       $("analyzeTxt").textContent=(i+1)+"本目を見ています…（"+state.items.length+"本中）";
       return sampleVideo(item,function(p){
         var pct=Math.round((doneDur+item.duration*p)/totalDur*100);
-        $("analyzeBar").style.width=pct+"%";
+        if(pct>maxPct) maxPct=pct; /* 下がらないように */
+        $("analyzeBar").style.width=maxPct+"%";
       }).then(function(samples){
         item.samples=samples; doneDur+=item.duration;
-        $("analyzeBar").style.width=Math.round(doneDur/totalDur*100)+"%";
+        var pct=Math.round(doneDur/totalDur*100);
+        if(pct>maxPct) maxPct=pct;
+        $("analyzeBar").style.width=maxPct+"%";
       });
     });
   });

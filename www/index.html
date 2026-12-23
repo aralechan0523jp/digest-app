@@ -417,6 +417,7 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show")},2600);
 }
 function showStep(n){
+  if(n!==3){ var rv=$("resultVideo"); if(rv&&!rv.paused) rv.pause(); }
   [1,2,3].forEach(function(i){
     $("step"+i).classList.toggle("on",i===n);
     var nav=$("nav"+i);
@@ -425,7 +426,34 @@ function showStep(n){
   });
 }
 /* ---------- step 1: pick ---------- */
-$("pickBtn").addEventListener("click",function(){ fileInput.click(); });
+
+/* ---------- native media picker (library only, no camera) ---------- */
+function isNativePicker(){
+  try{
+    return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+      && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaPicker);
+  }catch(e){ return false; }
+}
+function pickMedia(){
+  if(!isNativePicker()){ fileInput.click(); return; }
+  window.Capacitor.Plugins.MediaPicker.pick({type:"video", limit:0}).then(function(res){
+    var items=(res && res.files) || [];
+    var chain=Promise.resolve(), files=[];
+    items.forEach(function(it){
+      chain=chain.then(function(){
+        var src=it.path.indexOf("file://")===0 ? it.path : "file://"+it.path;
+        return fetch(window.Capacitor.convertFileSrc(src)).then(function(r){ return r.blob(); }).then(function(blob){
+          files.push(new File([blob], it.name || "file", {type: it.mime || blob.type || ""}));
+        });
+      });
+    });
+    return chain.then(function(){ if(files.length) addFiles(files); });
+  }).catch(function(err){
+    if(window.console) console.warn("MediaPicker failed", err);
+    fileInput.click();
+  });
+}
+$("pickBtn").addEventListener("click",function(){ pickMedia(); });
 fileInput.addEventListener("change",function(){
   var files=Array.prototype.slice.call(fileInput.files||[]);
   fileInput.value="";

@@ -550,7 +550,8 @@ function pickMedia(){
       chain=chain.then(function(){
         var src=it.path.indexOf("file://")===0 ? it.path : "file://"+it.path;
         return fetch(window.Capacitor.convertFileSrc(src)).then(function(r){ return r.blob(); }).then(function(blob){
-          files.push(new File([blob], it.name || "file", {type: it.mime || blob.type || ""}));
+          var nf=new File([blob], it.name || "file", {type: it.mime || blob.type || ""});
+          nf.__nativePath=it.path; files.push(nf);
         });
       });
     });
@@ -590,7 +591,7 @@ function addFiles(files){
   });
   if(!vids.length){ window.__hideLoading(); toast("動画ファイルを選んでね"); return; }
   var added=vids.map(function(f){
-    return {file:f,url:URL.createObjectURL(f),name:f.name,duration:0,vw:0,vh:0,highlights:[]};
+    return {file:f,url:URL.createObjectURL(f),name:f.name,duration:0,vw:0,vh:0,highlights:[],nativePath:f.__nativePath||null};
   });
   state.items=state.items.concat(added);
   renderFileList();
@@ -942,9 +943,82 @@ function drawFrame(cx,cv,item,rate){
   try{ cx.drawImage(video,(cv.width-w)/2,(cv.height-h)/2,w,h); }catch(e){}
 }
 $("renderBtn").addEventListener("click",function(){ render(); });
-$("cancelRenderBtn").addEventListener("click",function(){ state.cancelRender=true; });
+$("cancelRenderBtn").addEventListener("click",function(){
+  state.cancelRender=true;
+  try{ if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.DigestExport)
+    window.Capacitor.Plugins.DigestExport.cancel(); }catch(e){}
+});
+function isNativeExport(){
+  try{
+    return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+      && window.Capacitor.Plugins && window.Capacitor.Plugins.DigestExport
+      && state.items.length && state.items.every(function(it){return !!it.nativePath;}));
+  }catch(e){ return false; }
+}
+function nativeRender(){
+  state.rendering=true; state.cancelRender=false;
+  $("renderFoot").hidden=true; $("cancelFoot").hidden=false; $("saveFoot").hidden=true;
+  $("renderProgress").hidden=false; $("errBox3").hidden=true; $("renderNote").hidden=true; $("renderAd").hidden=false;
+  $("resultVideo").hidden=true; $("renderCanvas").hidden=false;
+  $("renderBar").style.width="0%";
+  $("renderTxt").textContent="作成中…";
+  var cutMode=(state.speedMode===99);
+  var segments=[];
+  state.items.forEach(function(item){
+    mergedHl(item);
+    var t=0, dur=item.duration||0;
+    (item.merged||[]).forEach(function(seg){
+      if(!cutMode&&seg[0]>t+0.05)
+        segments.push({path:item.nativePath,start:t,end:Math.min(seg[0],dur),rate:state.speed});
+      segments.push({path:item.nativePath,start:seg[0],end:Math.min(seg[1],dur),rate:1});
+      t=Math.max(t,seg[1]);
+    });
+    if(!cutMode&&t<dur-0.05)
+      segments.push({path:item.nativePath,start:t,end:dur,rate:state.speed});
+  });
+  segments=segments.filter(function(x){return x.end>x.start+0.03;});
+  var size=canvasSize();
+  var plugin=window.Capacitor.Plugins.DigestExport;
+  var listenerP=null;
+  try{
+    listenerP=plugin.addListener("progress",function(ev){
+      var pct=Math.min(99,Math.round((ev.value||0)*100));
+      $("renderBar").style.width=pct+"%";
+      $("renderTxt").textContent="作成中… "+pct+"%";
+    });
+  }catch(e){}
+  function cleanup(){
+    state.rendering=false;
+    $("cancelFoot").hidden=true; $("renderAd").hidden=true;
+    if(listenerP&&listenerP.then) listenerP.then(function(h){ if(h&&h.remove)h.remove(); }).catch(function(){});
+  }
+  plugin.export({segmentsJson:JSON.stringify(segments),width:size.w,height:size.h}).then(function(res){
+    var src=res.path.indexOf("file://")===0?res.path:"file://"+res.path;
+    return fetch(window.Capacitor.convertFileSrc(src)).then(function(r){return r.blob();});
+  }).then(function(blob){
+    cleanup();
+    if(state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+    state.resultBlob=blob;
+    state.resultUrl=URL.createObjectURL(blob);
+    var d=new Date(), pad=function(n){return (n<10?"0":"")+n};
+    state.resultName="digest-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+".mp4";
+    var rv=$("resultVideo");
+    rv.src=state.resultUrl; rv.hidden=false; $("renderCanvas").hidden=true;
+    $("renderBar").style.width="100%";
+    $("renderTxt").textContent="完成！約"+fmt(state.estimate)+"のダイジェストだよ";
+    $("saveFoot").hidden=false;
+    toast("完成したよ！");
+  }).catch(function(err){
+    cleanup();
+    if(state.cancelRender){ toast("作成をやめたよ"); preparePreview(); return; }
+    var e=$("errBox3"); e.hidden=false;
+    e.textContent="作成中に問題が起きました。動画を減らすか、目標を短くして試してみてね。";
+    preparePreview();
+  });
+}
 function render(){
   if(state.rendering)return;
+  if(isNativeExport()){ nativeRender(); return; }
   var mime=pickMime();
   if(mime===null){
     var e=$("errBox3"); e.hidden=false;

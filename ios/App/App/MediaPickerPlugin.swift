@@ -82,12 +82,13 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let overlay = UIView(frame: presenter.view.bounds)
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        overlay.backgroundColor = UIColor(red: 251.0 / 255.0, green: 250.0 / 255.0, blue: 247.0 / 255.0, alpha: 0.72)
+        overlay.backgroundColor = UIColor(red: 253.0 / 255.0, green: 246.0 / 255.0, blue: 231.0 / 255.0, alpha: 1.0)
         overlay.isAccessibilityElement = true
         overlay.accessibilityLabel = "読み込み中"
 
         let spinner = UIActivityIndicatorView(style: .large)
         spinner.color = teal
+        spinner.transform = CGAffineTransform(scaleX: 1.15, y: 1.15)
         spinner.startAnimating()
 
         let label = UILabel()
@@ -107,19 +108,23 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         let bar = UIProgressView(progressViewStyle: .default)
         bar.progressTintColor = teal
         bar.trackTintColor = UIColor(red: 207.0 / 255.0, green: 232.0 / 255.0, blue: 226.0 / 255.0, alpha: 1.0)
-        bar.isHidden = true
+        bar.alpha = 0
+        bar.layer.cornerRadius = 3
+        bar.clipsToBounds = true
         bar.translatesAutoresizingMaskIntoConstraints = false
         bar.widthAnchor.constraint(equalToConstant: 200).isActive = true
 
         let percent = UILabel()
         percent.font = UIFont.systemFont(ofSize: 12, weight: .bold)
         percent.textColor = teal
-        percent.isHidden = true
+        percent.text = "0%"
+        percent.alpha = 0
 
         let stack = UIStackView(arrangedSubviews: [spinner, label, subLabel, bar, percent])
         stack.axis = .vertical
         stack.alignment = .center
         stack.spacing = 14
+        stack.setCustomSpacing(8, after: label)
         stack.translatesAutoresizingMaskIntoConstraints = false
         overlay.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -154,8 +159,8 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         let average = total / Double(progresses.count)
         // 進捗が取れない（ローカルファイル等）間はバーは出さず、スピナーだけ回す
         if average > 0.01 {
-            progressView?.isHidden = false
-            progressLabel?.isHidden = false
+            progressView?.alpha = 1
+            progressLabel?.alpha = 1
             progressView?.setProgress(Float(average), animated: true)
             progressLabel?.text = "\(Int((average * 100).rounded()))%"
         }

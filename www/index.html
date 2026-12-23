@@ -170,6 +170,75 @@ section.step.on{display:flex}
 .gear-btn{top:calc(12px + env(safe-area-inset-top,0px))!important}
 .menu-sheet,.drawer{padding-top:env(safe-area-inset-top,0px)}
 </style>
+
+<style id="ui-redesign-20261223">
+/* ===== 2026-12-23 confirmed minimal UI (step 1 only) ===== */
+body:has(#step1.on){background:#fbfaf7;color:#21332f}
+body:has(#step1.on) .wrap{padding-left:28px;padding-right:28px;padding-top:calc(9px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body:has(#step1.on) .gear-btn{top:calc(9px + env(safe-area-inset-top,0px))!important;left:28px;width:42px;height:42px;border:1px solid #e3e0d8;background:#fff;color:#33413c;box-shadow:none}
+.ui-steps{display:flex;justify-content:flex-end;align-items:center;gap:14px;height:42px;flex:none;font-size:11px;font-weight:900;letter-spacing:.18em;color:#a8ada5;white-space:nowrap}
+.ui-steps b{color:#0d9488;font-weight:900}
+body:has(#step1.on) .steps{justify-content:flex-end;gap:14px;height:42px;align-items:center;padding:0}
+body:has(#step1.on) .step-arrow{display:none}
+body:has(#step1.on) .step-item{gap:0;min-width:0}
+body:has(#step1.on) .step-item .dot{display:none}
+body:has(#step1.on) .step-item .lbl{font-size:11px;font-weight:900;letter-spacing:.18em;color:#a8ada5}
+body:has(#step1.on) .step-item.active .lbl{color:#0d9488}
+body:has(#step1.on) #nav1 .lbl::before{content:"01 "}
+body:has(#step1.on) #nav2 .lbl::before{content:"02 "}
+body:has(#step1.on) #nav3 .lbl::before{content:"03 "}
+.ui-kicker{margin-top:40px;font-size:12px;font-weight:900;letter-spacing:.28em;color:#0d9488;flex:none}
+.ui-h1{font-size:56px;line-height:1.14;font-weight:900;letter-spacing:.01em;margin:12px 0 0;color:#21332f;font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;flex:none}
+.ui-lead{margin-top:20px;font-size:16px;font-weight:800;line-height:1.6;color:#21332f;flex:none}
+.ui-rule{height:1px;background:#e5e1d6;margin:26px 0;flex:none}
+.ui-info{display:flex;gap:12px;align-items:flex-start;flex:none;background:none;border:none;border-radius:0;padding:0;margin:0;box-shadow:none;text-align:left}
+.ui-info .shield{flex:none;width:22px;height:22px;border-radius:0;background:none;display:block;color:#0d9488;margin-top:2px}
+.ui-info .shield svg{width:22px;height:22px;display:block}
+.ui-info b{font-size:14px;font-weight:900;display:block;margin-bottom:4px;color:#21332f}
+.ui-info p{font-size:12.5px;line-height:1.65;color:#7a8078;font-weight:600;margin:0}
+.ui-spacer{flex:1;min-height:70px}
+.ui-btnwrap{position:relative;margin-top:10px;flex:none}
+.ui-btnwrap .dropzone{position:relative;width:100%;min-height:0;background:#fff;color:#17332f;border:1px solid #e5e1d6;border-radius:18px;padding:18px 22px 26px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;text-align:left;box-shadow:0 18px 34px rgba(23,51,47,.16)}
+.ui-btnwrap .dropzone:hover{background:#fff}
+.ui-btnwrap .dropzone:active{transform:scale(.985)}
+.ui-btnwrap .dropzone .plus{flex:none;width:40px;height:40px;border-radius:50%;background:#14c8b8;color:#fff;display:grid;place-items:center;margin:0;box-shadow:none;font-size:24px;font-weight:900}
+.ui-btnwrap .dropzone .plus svg{width:20px;height:20px;display:block}
+.ui-btnwrap .dz-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;text-align:left;min-width:0}
+.ui-btnwrap .dz-text b{font-size:21px;font-weight:900;color:#17332f;display:block;white-space:nowrap;font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+.ui-btnwrap .dz-text small,.ui-btnwrap .dz-sub{display:block;font-size:12px;font-weight:700;color:#7a8078;margin-top:2px;white-space:nowrap}
+.ui-arrow{margin-left:auto;font-size:22px;color:#0d9488;font-weight:900;flex:none}
+.ui-caption{position:absolute;left:22px;bottom:6px;font-size:10px;letter-spacing:.22em;color:#a8ada5;font-weight:800}
+.ui-mascot{position:absolute;right:0;bottom:calc(100% - 6px);width:89px;height:auto;z-index:3;pointer-events:none}
+@media (max-height:720px){
+  .ui-kicker{margin-top:18px}
+  .ui-h1{font-size:44px}
+  .ui-lead{margin-top:12px;font-size:15px}
+  .ui-rule{margin:16px 0}
+  .ui-spacer{min-height:56px}
+}
+</style>
+
+<style id="ui-redesign-digest">
+#step1 .scroll{display:flex;flex-direction:column}
+#step1 .file-list{margin-top:28px}
+#step1 .file-card{border:1px solid #e7e3d8;border-radius:18px;padding:13px 16px;box-shadow:none}
+#step1 .file-card .num{width:34px;height:34px;background:#e6f4f1;color:#0d9488}
+#step1 .total-line{margin-top:14px;font-size:13px;font-weight:900;white-space:nowrap}
+#step1 .total-line b{color:#0d9488}
+.ui-target-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;flex:none}
+.ui-target-head .cap{margin:0;font-size:13px;font-weight:900;color:#5b6660;letter-spacing:.08em}
+.ui-target-head .target-val{font-size:20px;font-weight:900;color:#0d9488;min-width:0}
+#step1 .target-row{margin-top:12px;flex:none}
+#step1 .target-row .chip{border:1px solid #ddd8cc;background:#fff;border-radius:999px;padding:9px 16px;min-height:0;font-size:13px;font-weight:900;color:#7a8078}
+#step1 .target-row .chip.on{background:#0d9488;color:#fff;border-color:transparent}
+#step1 .target-row input[type=range]{accent-color:#14b8a6}
+#step1 .foot{padding-top:10px}
+#step1 .foot .row{flex-direction:column;align-items:stretch;gap:12px}
+#step1 .ui-btnwrap{margin-top:0}
+#toStep2Btn{border-radius:999px;padding:17px 24px;min-height:0;font-size:19px;font-weight:900;background:#0d9488;border-color:transparent;color:#fff;box-shadow:0 16px 32px rgba(13,148,136,.32)}
+#toStep2Btn:disabled{background:#cfe8e2;color:#fff;opacity:1;box-shadow:none}
+@media (max-height:720px){.ui-target-head{margin-top:12px}#step1 .file-list{margin-top:16px}}
+</style>
 </head>
 <body>
 <div id="appSplash" role="status" aria-label="読み込み中">
@@ -212,32 +281,40 @@ setTimeout(hide,4000);
     <!-- STEP 1 -->
     <section class="step on" id="step1">
       <div class="scroll">
-        <button class="dropzone" id="pickBtn" type="button">
-          <span class="plus">
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          </span>
-          <span class="dz-text"><b>動画を選択</b><span class="dz-sub">タップして動画を選択<br>複数選べるよ</span></span>
-          <span class="dz-accent" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5v13l8-6.5zM12 5.5v13l8-6.5z"/></svg>
-          </span>
-        </button>
-        <div class="info-box">
-          <span class="shield"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <span><p>動画の処理は全部この端末の中だけなので安心してね！ハイライト以外は倍速の1本ダイジェスト動画を自動で作るよ</p></span>
+        <div class="ui-kicker">超倍速ダイジェスト</div>
+        <div id="digestIntro">
+          <h1 class="ui-h1">動画を<br>選ぶ</h1>
+          <div class="ui-rule"></div>
+          <div class="info-box ui-info">
+            <span class="shield"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <div>
+              <b>処理は全部この端末の中だけ</b>
+              <p>動画はどこにも送られないから、安心して使ってね。</p>
+            </div>
+          </div>
         </div>
         <div class="file-list" id="fileList"></div>
         <p class="total-line" id="totalLine" hidden></p>
-        <p class="cap">目標の長さ</p>
+        <div class="ui-target-head">
+          <p class="cap">目標の長さ</p>
+          <span class="target-val" id="targetVal">5:00</span>
+        </div>
         <div class="target-row">
           <button class="chip" id="targetAutoBtn" type="button">おまかせ</button>
           <input type="range" id="targetRange" min="10" max="600" step="5" value="300" aria-label="目標の長さ">
-          <span class="target-val" id="targetVal">5:00</span>
         </div>
-        <div class="mascot-bottom">
-          <div class="saboran" role="img" aria-label="サボらん"></div>
-        </div>
+        <div class="ui-spacer"></div>
       </div>
       <div class="foot"><div class="row">
+        <div class="ui-btnwrap">
+          <button class="dropzone" id="pickBtn" type="button">
+            <span class="plus"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6v12l8-6zM12 6v12l8-6z"/></svg></span>
+            <span class="dz-text"><b>動画を選択</b><span class="dz-sub">複数選べるよ</span></span>
+            <span class="ui-arrow" aria-hidden="true">→</span>
+            <span class="ui-caption" aria-hidden="true">VIDEO</span>
+          </button>
+          <div class="saboran ui-mascot" role="img" aria-label="サボらん"></div>
+        </div>
         <button class="btn primary big" id="toStep2Btn" type="button" disabled>良いカットを探す ›</button>
       </div></div>
     </section>
@@ -489,6 +566,7 @@ function addFiles(files){
 }
 function renderFileList(){
   var list=$("fileList"); list.innerHTML="";
+  var intro=$("digestIntro"); if(intro) intro.hidden=state.items.length>0;
   state.srcTotal=0;
   state.items.forEach(function(item,i){
     state.srcTotal+=item.duration||0;

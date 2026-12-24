@@ -1080,13 +1080,13 @@ function nativeRender(){
     if(listenerP&&listenerP.then) listenerP.then(function(h){ if(h&&h.remove)h.remove(); }).catch(function(){});
   }
   plugin.export({segmentsJson:JSON.stringify(segments),width:size.w,height:size.h}).then(function(res){
-    var src=res.path.indexOf("file://")===0?res.path:"file://"+res.path;
-    return fetch(window.Capacitor.convertFileSrc(src)).then(function(r){return r.blob();});
-  }).then(function(blob){
+    /* 完成動画も全文をメモリに読まない（バー満タン時のクラッシュ対策） */
     cleanup();
-    if(state.resultUrl) URL.revokeObjectURL(state.resultUrl);
-    state.resultBlob=blob;
-    state.resultUrl=URL.createObjectURL(blob);
+    if(state.resultUrl&&state.resultUrl.indexOf("blob:")===0) URL.revokeObjectURL(state.resultUrl);
+    state.resultBlob=null;
+    state.resultPath=res.path;
+    var src=res.path.indexOf("file://")===0?res.path:"file://"+res.path;
+    state.resultUrl=window.Capacitor.convertFileSrc(src);
     var d=new Date(), pad=function(n){return (n<10?"0":"")+n};
     state.resultName="digest-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+".mp4";
     var rv=$("resultVideo");
@@ -1259,6 +1259,13 @@ function render(){
   });
 }
 $("saveBtn").addEventListener("click",function(){
+  if(state.resultPath&&window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share){
+    var url=state.resultPath.indexOf("file://")===0?state.resultPath:"file://"+state.resultPath;
+    window.Capacitor.Plugins.Share.share({url:url}).then(function(){
+      toast("保存しました");
+    }).catch(function(){});
+    return;
+  }
   if(!state.resultBlob)return;
   var file=new File([state.resultBlob],state.resultName,{type:state.resultBlob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){

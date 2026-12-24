@@ -1119,7 +1119,7 @@ function nativeRender(){
   }catch(e){}
   function cleanup(){
     state.rendering=false;
-    $("cancelFoot").hidden=true; $("renderAd").hidden=true;
+    $("cancelFoot").hidden=true; /* バナーは完成後もそのまま表示 */
     if(listenerP&&listenerP.then) listenerP.then(function(h){ if(h&&h.remove)h.remove(); }).catch(function(){});
   }
   plugin.export({segmentsJson:JSON.stringify(segments),width:size.w,height:size.h}).then(function(res){
@@ -1272,7 +1272,7 @@ function render(){
     }
     if(state.wakeLock){ try{state.wakeLock.release()}catch(e){} state.wakeLock=null; }
     state.rendering=false;
-    $("cancelFoot").hidden=true; $("renderAd").hidden=true;
+    $("cancelFoot").hidden=true; /* バナーは完成後もそのまま表示 */
     if(state.cancelRender){
       toast("作成をやめたよ");
       preparePreview();

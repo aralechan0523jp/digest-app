@@ -7,7 +7,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // 前回のコピー残り（一時ファイル）を起動時に掃除する
+        DispatchQueue.global(qos: .utility).async {
+            for name in ["MediaPicker", "DigestExport"] {
+                let dir = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+                try? FileManager.default.removeItem(at: dir)
+            }
+        }
         return true
     }
 

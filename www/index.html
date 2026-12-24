@@ -1005,7 +1005,7 @@ function analyze(){
 /* ---------- ad mock ---------- */
 var adTimer=null;
 $("toStep3Btn").addEventListener("click",function(){
-  if(window.__admobInterstitial&&window.__admobInterstitial(function(){showStep(3);preparePreview();render();})) return;
+  if(window.__admobInterstitial&&window.__admobInterstitial(function(){showStep(3);preparePreview();render();},$("toStep3Btn"))) return;
   var ad=$("fsAd"); ad.classList.add("open"); ad.setAttribute("aria-hidden","false");
   var close=$("fsAdClose"); close.disabled=true; close.textContent="3";
   $("fsAdNote").textContent="あと少しで閉じられるよ";
@@ -1454,6 +1454,7 @@ window.__hideLoading=function(){var o=document.getElementById("loadingOverlay");
   function preloadInter(){
     if(!ready||interLoaded||interLoading) return;
     interLoading=true;
+    setTimeout(function(){ interLoading=false; },10000);
     AdMob.prepareInterstitial({adId:INTER_ID}).then(function(){interLoaded=true;interLoading=false;})
       .catch(function(){interLoading=false;});
   }
@@ -1477,24 +1478,63 @@ window.__hideLoading=function(){var o=document.getElementById("loadingOverlay");
     }).catch(function(){});
   }
   setTimeout(init,1200);
-  /* 全面広告: 表示できたら閉じた時に done、失敗/未読込はそのまま done */
-  window.__admobInterstitial=function(done){
+  /* 全面広告: 表示できたら閉じた時に done。
+     失敗・未読込・イベント不着の全経路で必ず done する(締切2.5秒)。
+     表示された後は閉じるまで待つが、30秒で強制的に進む。 */
+  var interRunning=false;
+  window.__admobInterstitial=function(done,btn){
     if(!ready) return false;
-    var finished=false;
-    function finish(){ if(finished) return; finished=true; interLoaded=false; preloadInter(); done(); }
-    function show(){
-      var h1,h2;
-      AdMob.addListener("interstitialAdDismissed",function(){finish();}).then(function(h){h1=h;});
-      AdMob.addListener("interstitialAdFailedToShow",function(){finish();}).then(function(h){h2=h;});
-      AdMob.showInterstitial().catch(finish);
+    if(interRunning) return true; /* 二重押し防止 */
+    interRunning=true;
+    var finished=false, shown=false, timers=[], handles=[];
+    var origText=btn?btn.textContent:null, origDisabled=btn?btn.disabled:false;
+    if(btn){ btn.disabled=true; btn.textContent="広告を読み込んでるよ…"; }
+    function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+    function finish(){
+      if(finished) return;
+      finished=true; interRunning=false; interLoaded=false;
+      timers.forEach(function(t){ clearTimeout(t); });
+      handles.forEach(function(h){ try{ if(h&&h.remove) h.remove(); }catch(e){} });
+      if(btn){ btn.disabled=origDisabled; btn.textContent=origText; }
+      preloadInter();
+      done();
     }
+    function on(ev,fn){
+      try{
+        var p=AdMob.addListener(ev,fn);
+        if(p&&p.then) p.then(function(h){
+          handles.push(h);
+          if(finished&&h&&h.remove) h.remove();
+        }).catch(function(){});
+      }catch(e){}
+    }
+    function show(){
+      if(finished) return;
+      on("interstitialAdDismissed",finish);
+      on("interstitialAdFailedToShow",finish);
+      on("interstitialAdShowed",function(){
+        shown=true;
+        if(btn) btn.textContent="広告を表示中…";
+      });
+      try{
+        var p=AdMob.showInterstitial();
+        if(p&&p.catch) p.catch(finish);
+      }catch(e){ finish(); }
+    }
+    /* 締切: 2.5秒以内に表示されなければ進む / 表示後も30秒で進む */
+    later(function(){ if(!shown) finish(); },2500);
+    later(finish,30000);
     if(interLoaded){ show(); }
     else{
-      var waited=false;
-      var timer=setTimeout(function(){ waited=true; finish(); },6000);
-      AdMob.prepareInterstitial({adId:INTER_ID}).then(function(){
-        clearTimeout(timer); if(waited) return; interLoaded=true; show();
-      }).catch(function(){ clearTimeout(timer); if(!waited) finish(); });
+      var settled=false;
+      try{
+        AdMob.prepareInterstitial({adId:INTER_ID}).then(function(){
+          if(settled||finished) return;
+          settled=true; interLoaded=true; show();
+        }).catch(function(){
+          if(!settled){ settled=true; finish(); }
+        });
+      }catch(e){ finish(); }
     }
     return true;
   };

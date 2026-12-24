@@ -1270,7 +1270,9 @@ $("saveBtn").addEventListener("click",function(){
   if(!state.resultBlob)return;
   var file=new File([state.resultBlob],state.resultName,{type:state.resultBlob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-    navigator.share({files:[file]}).catch(function(err){
+    navigator.share({files:[file]}).then(function(){
+      toast("保存しました");
+    }).catch(function(err){
       if(err&&err.name==="AbortError")return;
       downloadResult();
     });

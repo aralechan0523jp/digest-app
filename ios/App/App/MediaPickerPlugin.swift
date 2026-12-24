@@ -146,7 +146,7 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
             card.layer.borderWidth = 1
             card.layer.borderColor = line.cgColor
             card.translatesAutoresizingMaskIntoConstraints = false
-            card.heightAnchor.constraint(equalToConstant: 58).isActive = true
+            card.heightAnchor.constraint(equalToConstant: 52).isActive = true
 
             let num = UILabel()
             num.text = "\(index + 1)"
@@ -154,13 +154,13 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
             num.textColor = teal
             num.textAlignment = .center
             num.backgroundColor = UIColor(red: 230.0 / 255.0, green: 244.0 / 255.0, blue: 241.0 / 255.0, alpha: 1.0)
-            num.layer.cornerRadius = 17
+            num.layer.cornerRadius = 12
             num.clipsToBounds = true
             num.translatesAutoresizingMaskIntoConstraints = false
 
             let nameLabel = UILabel()
             nameLabel.text = name
-            nameLabel.font = UIFont.systemFont(ofSize: 13.5, weight: .bold)
+            nameLabel.font = UIFont.systemFont(ofSize: 12, weight: .bold)
             nameLabel.textColor = dark
             nameLabel.lineBreakMode = .byTruncatingMiddle
             nameLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -187,21 +187,30 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
             card.addSubview(status)
             card.addSubview(bar)
             NSLayoutConstraint.activate([
-                num.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+                num.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 8),
                 num.centerYAnchor.constraint(equalTo: card.centerYAnchor),
-                num.widthAnchor.constraint(equalToConstant: 34),
-                num.heightAnchor.constraint(equalToConstant: 34),
-                nameLabel.leadingAnchor.constraint(equalTo: num.trailingAnchor, constant: 11),
+                num.widthAnchor.constraint(equalToConstant: 24),
+                num.heightAnchor.constraint(equalToConstant: 24),
+                nameLabel.leadingAnchor.constraint(equalTo: num.trailingAnchor, constant: 7),
                 nameLabel.topAnchor.constraint(equalTo: card.topAnchor, constant: 9),
-                status.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -13),
+                status.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
                 status.topAnchor.constraint(equalTo: card.topAnchor, constant: 9),
                 status.leadingAnchor.constraint(greaterThanOrEqualTo: nameLabel.trailingAnchor, constant: 8),
                 bar.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
-                bar.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -13),
+                bar.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
                 bar.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 8),
                 bar.heightAnchor.constraint(equalToConstant: 6)
             ])
-            listStack.addArrangedSubview(card)
+            if index % 2 == 0 {
+                let rowStack = UIStackView()
+                rowStack.axis = .horizontal
+                rowStack.spacing = 8
+                rowStack.distribution = .fillEqually
+                rowStack.addArrangedSubview(card)
+                listStack.addArrangedSubview(rowStack)
+            } else if let rowStack = listStack.arrangedSubviews.last as? UIStackView {
+                rowStack.addArrangedSubview(card)
+            }
             rowProgressViews.append(bar)
             rowStatusLabels.append(status)
         }
@@ -210,14 +219,14 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.showsVerticalScrollIndicator = false
         scroll.addSubview(listStack)
-        let listHeight = min(CGFloat(names.count) * 66 - 8, 330)
+        let listHeight = min(CGFloat((names.count + 1) / 2) * 60 - 8, 330)
         NSLayoutConstraint.activate([
             listStack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
             listStack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
             listStack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             listStack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
             listStack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-            scroll.heightAnchor.constraint(equalToConstant: max(listHeight, 58))
+            scroll.heightAnchor.constraint(equalToConstant: max(listHeight, 52))
         ])
 
         // バナー広告モック（実広告は後でここへ）

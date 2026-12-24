@@ -337,6 +337,14 @@ body:has(#step1.on) .gear-btn,body:has(#step2.on,#step3.on) .gear-btn{left:20px}
 #step1 .foot .ui-target-head{margin-top:2px}
 #step1 .foot .target-row{margin-top:6px}
 </style>
+<style id="highlight-fit-20261225">
+.summary .sum-card{min-width:0;overflow:hidden}
+.summary .sum-card .v{font-size:clamp(11px,4.2vw,17px);white-space:nowrap}
+.summary .sum-card .k{white-space:nowrap}
+#step2 .target-row .chip{flex:none;white-space:nowrap}
+#step2 .target-row input[type=range]{flex:1 1 0;min-width:0;width:0}
+#speedVal{flex:none;white-space:nowrap;font-size:clamp(13px,4.6vw,20px)}
+</style>
 </head>
 <body>
 <div id="appSplash" role="status" aria-label="読み込み中">
@@ -1437,6 +1445,8 @@ window.__hideLoading=function(){var o=document.getElementById("loadingOverlay");
    全面広告が読み込めない時は待たずに次へ進む。 */
 (function(){
   var BANNER_ID="ca-app-pub-6763170605019703/1044005699", INTER_ID="ca-app-pub-6763170605019703/4187502057", BANNER_SEL="#analyzePane .ad-card-inline,#renderAd,#loadingOverlay .loading-banner";
+  var ADMOB_TEST_MODE=true; /* ←公開前にfalseへ */
+  if(ADMOB_TEST_MODE){BANNER_ID="ca-app-pub-3940256099942544/2934735716";INTER_ID="ca-app-pub-3940256099942544/4411468910";}
   var cap=window.Capacitor;
   var AdMob=(cap&&cap.Plugins&&cap.Plugins.AdMob)||null;
   if(!AdMob) return;

@@ -753,7 +753,8 @@ $("targetRange").addEventListener("input",function(){
   state.target=parseInt(this.value,10);
   $("targetVal").textContent=fmt(state.target);
   $("targetAutoBtn").classList.remove("on");
-  renderFileList();
+  var tl=$("totalLine");
+  if(state.items.length) tl.innerHTML="合計 <b>"+fmt(state.srcTotal)+"</b>（"+state.items.length+"本）→ 目標 "+fmt(state.target)+" のダイジェストにします";
 });
 $("targetAutoBtn").addEventListener("click",function(){
   state.target=0;
@@ -764,7 +765,7 @@ $("targetAutoBtn").addEventListener("click",function(){
 var SPEED_STEPS=[2,3,4,6,8,12,16,24,32,99];
 $("speedRange").addEventListener("input",function(){
   state.speedMode=SPEED_STEPS[parseInt(this.value,10)];
-  $("speedVal").textContent="×"+state.speedMode;
+  $("speedVal").textContent=state.speedMode===99?"等速だけ":"×"+state.speedMode;
   $("speedAutoBtn").classList.remove("on");
   if(state.items.length) recalc();
 });
@@ -913,9 +914,9 @@ function recalc(){
   $("sumOut").textContent="約"+fmt(state.estimate);
   var hlCount=state.items.reduce(function(a,it){return a+it.highlights.filter(function(h){return h.on}).length},0);
   $("sumHl").textContent=hlCount+"カット";
-  $("sumSpeed").textContent="×"+(Math.round(speed*10)/10);
+  $("sumSpeed").textContent=state.speedMode===99?"等速だけ":"×"+(Math.round(speed*10)/10);
   var note=$("speedNote");
-  if(state.speedMode===99){ note.hidden=false; note.textContent="※ ×99は倍速の所をカットして、等速カットだけ残します。"; }
+  if(state.speedMode===99){ note.hidden=false; note.textContent="※「等速だけ」は倍速の所をカットして、等速カットだけ残します。"; }
   else if(state.speedMode>0){ note.hidden=true; }
   else if(T>D&&state.estimate>D*1.08){
     note.hidden=false;

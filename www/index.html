@@ -313,6 +313,30 @@ body:has(#step1.on) .gear-btn,body:has(#step2.on,#step3.on) .gear-btn{left:20px}
 .loading-list::-webkit-scrollbar{display:none}
 .load-row{width:100%;max-width:100%}
 </style>
+<style id="two-col-20261225">
+#step1 .file-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#step1 .file-card{padding:9px 10px;gap:7px;border-radius:14px;min-width:0}
+#step1 .file-card .num{width:24px;height:24px;font-size:12px;flex:none}
+#step1 .file-card .meta{min-width:0;flex:1}
+#step1 .file-card .name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#step1 .file-card .sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#step1 .file-card .del{width:26px;height:26px;flex:none;font-size:12px}
+.loading-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.load-row{padding:9px 10px;gap:7px;border-radius:14px;min-width:0}
+.load-row .num{width:24px;height:24px;font-size:12px;flex:none}
+.load-row .meta{min-width:0;flex:1}
+.load-row .name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.load-row .status{font-size:11px;flex:none}
+#step1.has-items .ui-btnwrap .dropzone{padding:10px 16px;border-radius:999px}
+#step1.has-items .ui-btnwrap .dropzone b{font-size:15px}
+#step1.has-items .ui-btnwrap .dropzone .plus{width:28px;height:28px}
+#step1.has-items .ui-btnwrap .dropzone .plus svg{width:14px;height:14px}
+#step1.has-items .dz-sub,#step1.has-items .ui-caption{display:none}
+#step1.has-items .ui-mascot{width:52px}
+#step1 .foot .total-line{margin:0;text-align:center}
+#step1 .foot .ui-target-head{margin-top:2px}
+#step1 .foot .target-row{margin-top:6px}
+</style>
 </head>
 <body>
 <div id="appSplash" role="status" aria-label="読み込み中">
@@ -683,6 +707,15 @@ function addFiles(files){
 function renderFileList(){
   var list=$("fileList"); list.innerHTML="";
   var intro=$("digestIntro"); if(intro) intro.hidden=state.items.length>0;
+  var step1=$("step1"); if(step1) step1.classList.toggle("has-items",state.items.length>0);
+  var pickB=document.querySelector("#pickBtn b"); if(pickB) pickB.textContent=state.items.length?"動画を追加":"動画を選択";
+  var footRow=document.querySelector("#step1 .foot .row"), btnWrap=document.querySelector("#step1 .ui-btnwrap");
+  var scrollEl=document.querySelector("#step1 .scroll"), spacer=document.querySelector("#step1 .ui-spacer");
+  var tHead=document.querySelector("#step1 .ui-target-head"), tRow=document.querySelector("#step1 .target-row"), tLine=$("totalLine");
+  if(footRow&&btnWrap&&scrollEl){
+    if(state.items.length){ footRow.insertBefore(tLine,btnWrap); footRow.insertBefore(tHead,btnWrap); footRow.insertBefore(tRow,btnWrap); }
+    else if(spacer){ scrollEl.insertBefore(tLine,spacer); scrollEl.insertBefore(tHead,spacer); scrollEl.insertBefore(tRow,spacer); }
+  }
   state.srcTotal=0;
   state.items.forEach(function(item,i){
     state.srcTotal+=item.duration||0;

@@ -611,15 +611,11 @@ function pickMedia(){
     items.forEach(function(it,i){
       chain=chain.then(function(){
         window.__updateLoading(i,"loading");
+        /* 全文をメモリに読まない（10本で落ちる）。ファイルURLを直接使う */
         var src=it.path.indexOf("file://")===0 ? it.path : "file://"+it.path;
-        return fetch(window.Capacitor.convertFileSrc(src)).then(function(r){
-          if(!r.ok) throw new Error("fetch failed");
-          return r.blob();
-        }).then(function(blob){
-          var nf=new File([blob], it.name || "file", {type: it.mime || blob.type || ""});
-          nf.__nativePath=it.path;
-          placeholders[i].file=nf;
-          placeholders[i].url=URL.createObjectURL(nf);
+        placeholders[i].url=window.Capacitor.convertFileSrc(src);
+        return probe(placeholders[i]).then(function(){
+          if(!placeholders[i].duration) throw new Error("probe failed");
           placeholders[i].loading=false;
           renderFileList();
           window.__updateLoading(i,"done");
@@ -632,10 +628,6 @@ function pickMedia(){
       });
     });
     return chain.then(function(){
-      return Promise.all(placeholders.map(function(it,i){
-        return failed.indexOf(i)>=0 ? Promise.resolve() : probe(it);
-      }));
-    }).then(function(){
       if(failed.length){
         var bad=failed.map(function(i){return placeholders[i];});
         state.items=state.items.filter(function(it){return bad.indexOf(it)<0;});

@@ -430,6 +430,15 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
             .appendingPathComponent("MediaPicker", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: sessionDir, withIntermediateDirectories: true, attributes: nil)
+        // 前回までのコピー残りを掃除する（今回のセッション以外だけ。溜まると容量不足で読み込めなくなる）
+        let pickerRoot = sessionDir.deletingLastPathComponent()
+        let currentName = sessionDir.lastPathComponent
+        DispatchQueue.global(qos: .utility).async {
+            let entries = (try? FileManager.default.contentsOfDirectory(at: pickerRoot, includingPropertiesForKeys: nil)) ?? []
+            for entry in entries where entry.lastPathComponent != currentName {
+                try? FileManager.default.removeItem(at: entry)
+            }
+        }
 
         var collected: [Int: [String: String]] = [:]
         let lock = NSLock()

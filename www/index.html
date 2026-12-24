@@ -444,7 +444,7 @@ setTimeout(hide,4000);
           <div class="summary">
             <div class="sum-card"><div class="v" id="sumSrc">-</div><div class="k">元の合計</div></div>
             <div class="sum-card"><div class="v" id="sumOut">-</div><div class="k">完成予定</div></div>
-            <div class="sum-card"><div class="v" id="sumHl">-</div><div class="k">等速カット</div></div>
+            <div class="sum-card"><div class="v" id="sumHl">-</div><div class="k">ハイライト</div></div>
             <div class="sum-card"><div class="v" id="sumSpeed">-</div><div class="k">早送り</div></div>
           </div>
           <p class="note" id="speedNote" hidden></p>
@@ -455,8 +455,8 @@ setTimeout(hide,4000);
             <span class="target-val" id="speedVal">おまかせ</span>
           </div>
           <div id="timelines"></div>
-          <p class="tl-legend"><span class="sw" style="background:var(--teal-deep)"></span>等速で見せる所<span class="sw" style="background:#e7e2d2"></span>超倍速の所</p>
-          <p class="cap">等速カット（タップでON/OFF）</p>
+          <p class="tl-legend"><span class="sw" style="background:var(--teal-deep)"></span>ハイライトの所<span class="sw" style="background:#e7e2d2"></span>超倍速の所</p>
+          <p class="cap">ハイライト（タップでON/OFF）</p>
           <div class="hl-grid" id="hlGrid"></div>
         </div>
         <div class="err-box" id="errBox2" hidden></div>
@@ -765,7 +765,7 @@ $("targetAutoBtn").addEventListener("click",function(){
 var SPEED_STEPS=[2,3,4,6,8,12,16,24,32,99];
 $("speedRange").addEventListener("input",function(){
   state.speedMode=SPEED_STEPS[parseInt(this.value,10)];
-  $("speedVal").textContent=state.speedMode===99?"等速だけ":"×"+state.speedMode;
+  $("speedVal").textContent=state.speedMode===99?"ハイライトだけ":"×"+state.speedMode;
   $("speedAutoBtn").classList.remove("on");
   if(state.items.length) recalc();
 });
@@ -914,9 +914,9 @@ function recalc(){
   $("sumOut").textContent="約"+fmt(state.estimate);
   var hlCount=state.items.reduce(function(a,it){return a+it.highlights.filter(function(h){return h.on}).length},0);
   $("sumHl").textContent=hlCount+"カット";
-  $("sumSpeed").textContent=state.speedMode===99?"等速だけ":"×"+(Math.round(speed*10)/10);
+  $("sumSpeed").textContent=state.speedMode===99?"ハイライトだけ":"×"+(Math.round(speed*10)/10);
   var note=$("speedNote");
-  if(state.speedMode===99){ note.hidden=false; note.textContent="※「等速だけ」は倍速の所をカットして、等速カットだけ残します。"; }
+  if(state.speedMode===99){ note.hidden=false; note.textContent="※「ハイライトだけ」は倍速の所をカットして、ハイライトだけ残します。"; }
   else if(state.speedMode>0){ note.hidden=true; }
   else if(T>D&&state.estimate>D*1.08){
     note.hidden=false;
@@ -950,7 +950,7 @@ function renderHlGrid(){
       var card=document.createElement("button"); card.type="button";
       card.className="hl-card"+(h.on?"":" off");
       var img=document.createElement("img"); img.src=h.thumb; img.alt="";
-      var badge=document.createElement("span"); badge.className="hl-badge"; badge.textContent=h.on?"等速":"OFF";
+      var badge=document.createElement("span"); badge.className="hl-badge"; badge.textContent=h.on?"ハイライト":"OFF";
       var meta=document.createElement("div"); meta.className="hl-meta";
       meta.textContent=(i+1)+"本目 "+fmt(h.t)+"ごろ";
       card.appendChild(img); card.appendChild(badge); card.appendChild(meta);

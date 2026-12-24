@@ -19,6 +19,12 @@ end
 target 'App' do
   capacitor_pods
   # Add your Pods here
+  # AdMob plugin 6.2.0's podspec pins Google-Mobile-Ads-SDK 11.3.0.
+  # Keep the SDK/UMP on the pre-rename API (GAD*/UMP*) the plugin compiles against;
+  # SDK 12+/UMP 3+ removed those prefixes. These lines are outside
+  # capacitor_pods, so `cap sync` (which only rewrites that def) keeps them.
+  pod 'Google-Mobile-Ads-SDK', '11.3.0'
+  pod 'GoogleUserMessagingPlatform', '< 3.0'
 end
 
 post_install do |installer|

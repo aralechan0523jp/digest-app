@@ -119,20 +119,6 @@ public class DigestExportPlugin: CAPPlugin, CAPBridgedPlugin {
         videoComposition.frameDuration = CMTime(value: 1, timescale: 30)
         videoComposition.instructions = instructions
 
-        // 速度切替の境目で短く音量フェード（プチッという切れ目対策）
-        let audioMix = AVMutableAudioMix()
-        let params = AVMutableAudioMixInputParameters(track: compAudio)
-        let fade = 0.12
-        for b in boundaries.dropLast() {
-            let t0 = CMTime(seconds: max(0, b.seconds - fade), preferredTimescale: 600)
-            let t1 = CMTime(seconds: b.seconds + fade, preferredTimescale: 600)
-            params.setVolumeRamp(fromStartVolume: 1.0, toEndVolume: 0.35,
-                                 timeRange: CMTimeRange(start: t0, end: b))
-            params.setVolumeRamp(fromStartVolume: 0.35, toEndVolume: 1.0,
-                                 timeRange: CMTimeRange(start: b, end: t1))
-        }
-        audioMix.inputParameters = [params]
-
         let outDir = FileManager.default.temporaryDirectory.appendingPathComponent("DigestExport", isDirectory: true)
         try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true, attributes: nil)
         let outURL = outDir.appendingPathComponent("digest-\(Int(Date().timeIntervalSince1970)).mp4")
@@ -144,7 +130,6 @@ public class DigestExportPlugin: CAPPlugin, CAPBridgedPlugin {
         session.outputURL = outURL
         session.outputFileType = .mp4
         session.videoComposition = videoComposition
-        session.audioMix = audioMix
         session.audioTimePitchAlgorithm = .varispeed // 倍速部分はチップマンク音声
         session.shouldOptimizeForNetworkUse = true
         exportSession = session

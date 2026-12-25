@@ -444,33 +444,51 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
         let lock = NSLock()
         let group = DispatchGroup()
 
-        for (index, result) in results.enumerated() {
+        // 並列コピーは途中でアプリを落とすと次回その動画が進まなくなることがあるため、1本ずつ順番に読み込む
+        func loadOne(_ index: Int, attempt: Int) {
+            if index >= results.count { return }
+            let result = results[index]
             let provider = result.itemProvider
             let typeId = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: baseType) ?? false })
                 ?? baseType.identifier
             group.enter()
+            var finished = false
+            var progressRef: Progress? = nil
+            // 進捗が止まったらキャンセルして1回だけやり直す（無限に3%で止まる対策）
+            let watchdog = DispatchWorkItem {
+                if !finished {
+                    progressRef?.cancel()
+                }
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 25, execute: watchdog)
             let progress = provider.loadFileRepresentation(forTypeIdentifier: typeId) { [weak self] url, _ in
+                watchdog.cancel()
+                if finished { group.leave(); return }
+                finished = true
                 defer { group.leave() }
                 guard let url = url else {
-                    self?.markLoadFinished(at: index, success: false)
+                    if attempt == 0 {
+                        loadOne(index, attempt: 1)
+                    } else {
+                        self?.markLoadFinished(at: index, success: false)
+                        loadOne(index + 1, attempt: 0)
+                    }
                     return
                 }
-
                 var name = provider.suggestedName ?? url.lastPathComponent
                 name = (name as NSString).lastPathComponent
-                if name.isEmpty {
-                    name = "file"
-                }
+                if name.isEmpty { name = "file" }
                 if (name as NSString).pathExtension.isEmpty {
                     let ext = UTType(typeId)?.preferredFilenameExtension ?? (isVideo ? "mov" : "jpg")
                     name += "." + ext
                 }
                 let dest = sessionDir.appendingPathComponent("\(index)-\(name)")
                 do {
-                    // url はこのクロージャを抜けると消えるので、ここでコピーする
+                    try? FileManager.default.removeItem(at: dest)
                     try FileManager.default.copyItem(at: url, to: dest)
                 } catch {
                     self?.markLoadFinished(at: index, success: false)
+                    loadOne(index + 1, attempt: 0)
                     return
                 }
                 let mime = UTType(typeId)?.preferredMIMEType
@@ -480,10 +498,12 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
                 collected[index] = ["path": dest.path, "name": name, "mime": mime]
                 lock.unlock()
                 self?.markLoadFinished(at: index, success: true)
+                loadOne(index + 1, attempt: 0)
             }
-            // iCloud からのダウンロード進捗を、この動画の行のバーに反映する
+            progressRef = progress
             setLoadProgress(progress, at: index)
         }
+        loadOne(0, attempt: 0)
 
         group.notify(queue: .main) { [weak self] in
             let files = collected.keys.sorted().compactMap { collected[$0] }

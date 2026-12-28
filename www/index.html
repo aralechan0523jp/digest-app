@@ -225,7 +225,7 @@ body:has(#step1.on) #nav3 .lbl::before{content:"03 "}
 #step1 .file-card .num{width:34px;height:34px;background:#e6f4f1;color:#0d9488}
 #step1 .total-line{margin-top:14px;font-size:13px;font-weight:900;white-space:nowrap}
 #step1 .total-line b{color:#0d9488}
-.ui-target-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;flex:none}
+.ui-target-head{display:flex;justify-content:flex-start;gap:10px;align-items:baseline;margin-top:8px;flex:none}
 .ui-target-head .cap{margin:0;font-size:13px;font-weight:900;color:#5b6660;letter-spacing:.08em}
 .ui-target-head .target-val{font-size:20px;font-weight:900;color:#0d9488;min-width:0}
 #step1 .target-row{margin-top:12px;flex:none}
@@ -402,13 +402,13 @@ setTimeout(hide,4000);
         </div>
         <div class="file-list" id="fileList"></div>
         <p class="total-line" id="totalLine" hidden></p>
-        <div class="ui-target-head">
-          <p class="cap">目標の長さ</p>
-          <span class="target-val" id="targetVal">5:00</span>
-        </div>
         <div class="target-row">
           <button class="chip" id="targetAutoBtn" type="button">おまかせ</button>
           <input type="range" id="targetRange" min="10" max="600" step="5" value="300" aria-label="目標の長さ">
+        </div>
+        <div class="ui-target-head">
+          <p class="cap">目標の長さ</p>
+          <span class="target-val" id="targetVal">5:00</span>
         </div>
         <div class="ui-spacer"></div>
       </div>
@@ -722,8 +722,8 @@ function renderFileList(){
   var scrollEl=document.querySelector("#step1 .scroll"), spacer=document.querySelector("#step1 .ui-spacer");
   var tHead=document.querySelector("#step1 .ui-target-head"), tRow=document.querySelector("#step1 .target-row"), tLine=$("totalLine");
   if(footRow&&btnWrap&&scrollEl){
-    if(state.items.length){ footRow.insertBefore(tLine,btnWrap); footRow.insertBefore(tHead,btnWrap); footRow.insertBefore(tRow,btnWrap); }
-    else if(spacer){ scrollEl.insertBefore(tLine,spacer); scrollEl.insertBefore(tHead,spacer); scrollEl.insertBefore(tRow,spacer); }
+    if(state.items.length){ footRow.insertBefore(tLine,btnWrap); footRow.insertBefore(tRow,btnWrap); footRow.insertBefore(tHead,btnWrap); }
+    else if(spacer){ scrollEl.insertBefore(tLine,spacer); scrollEl.insertBefore(tRow,spacer); scrollEl.insertBefore(tHead,spacer); }
   }
   state.srcTotal=0;
   state.items.forEach(function(item,i){

@@ -340,6 +340,7 @@ body:has(#step1.on) .gear-btn,body:has(#step2.on,#step3.on) .gear-btn{left:20px}
 <style id="highlight-fit-20261225">
 .summary .sum-card{min-width:0;overflow:hidden}
 .summary .sum-card .v{font-size:clamp(11px,4.2vw,17px);white-space:nowrap}
+.summary .sum-card .v.long{font-size:clamp(9px,3.2vw,13px);letter-spacing:-.04em}
 .summary .sum-card .k{white-space:nowrap}
 #step2 .target-row .chip{flex:none;white-space:nowrap}
 #step2 .target-row input[type=range]{flex:1 1 0;min-width:0;width:0}
@@ -421,7 +422,7 @@ setTimeout(hide,4000);
           </button>
           <div class="saboran ui-mascot" role="img" aria-label="サボらん"></div>
         </div>
-        <button class="btn primary big" id="toStep2Btn" type="button" disabled>良いカットを探す ›</button>
+        <button class="btn primary big" id="toStep2Btn" type="button" disabled>ダイジェストを作る ›</button>
       </div></div>
     </section>
 
@@ -453,7 +454,7 @@ setTimeout(hide,4000);
             <div class="sum-card"><div class="v" id="sumSrc">-</div><div class="k">元の合計</div></div>
             <div class="sum-card"><div class="v" id="sumOut">-</div><div class="k">完成予定</div></div>
             <div class="sum-card"><div class="v" id="sumHl">-</div><div class="k">ハイライト</div></div>
-            <div class="sum-card"><div class="v" id="sumSpeed">-</div><div class="k">早送り</div></div>
+            <div class="sum-card"><div class="v" id="sumSpeed">-</div></div>
           </div>
           <p class="note" id="speedNote" hidden></p>
           <p class="cap">早送り</p>
@@ -505,7 +506,7 @@ setTimeout(hide,4000);
           <button class="btn big" id="cancelRenderBtn" type="button">やめる</button>
         </div>
         <div class="row" id="saveFoot" hidden>
-          <button class="btn" id="restartBtn" type="button">もう一度</button>
+          <button class="btn" id="restartBtn" type="button">最初から</button>
           <button class="btn primary grow" id="saveBtn" type="button">写真に保存</button>
         </div>
       </div>
@@ -922,7 +923,7 @@ function recalc(){
   $("sumOut").textContent="約"+fmt(state.estimate);
   var hlCount=state.items.reduce(function(a,it){return a+it.highlights.filter(function(h){return h.on}).length},0);
   $("sumHl").textContent=hlCount+"カット";
-  $("sumSpeed").textContent=state.speedMode===99?"ハイライトだけ":"×"+(Math.round(speed*10)/10);
+  $("sumSpeed").textContent=state.speedMode===99?"ハイライトだけ":"×"+(Math.round(speed*10)/10);$("sumSpeed").classList.toggle("long",state.speedMode===99);
   var note=$("speedNote");
   if(state.speedMode===99){ note.hidden=false; note.textContent="※「ハイライトだけ」は倍速の所をカットして、ハイライトだけ残します。"; }
   else if(state.speedMode>0){ note.hidden=true; }

@@ -1384,9 +1384,9 @@ window.__showLoading=function(sub,names){
       var meta=document.createElement("span");meta.className="meta";
       var nm=document.createElement("div");nm.className="name";nm.textContent=name||("動画"+(i+1));
       var bar=document.createElement("div");bar.className="bar";
-      var fill=document.createElement("i");fill.className="indeterminate";bar.appendChild(fill);
+      var fill=document.createElement("i");fill.style.width="0";bar.appendChild(fill);
       meta.appendChild(nm);meta.appendChild(bar);
-      var st=document.createElement("span");st.className="status";st.textContent="読み込み中…";
+      var st=document.createElement("span");st.className="status";st.textContent="待機中";
       row.appendChild(num);row.appendChild(meta);row.appendChild(st);
       list.appendChild(row);
     });
@@ -1409,10 +1409,12 @@ window.__updateLoading=function(index,state,percent){
     if(fill){fill.className="";fill.style.width="100%";}
     if(st)st.textContent="読み込めませんでした";
   }else if(typeof percent==="number"){
-    if(fill){fill.className="";fill.style.width=Math.max(0,Math.min(100,percent))+"%";}
-    if(st)st.textContent=Math.round(percent)+"%";
+    var shown=Math.max(parseFloat(row.dataset.percent||"0")||0,Math.max(0,Math.min(100,percent)));
+    row.dataset.percent=shown;
+    if(fill){fill.className="";fill.style.width=shown+"%";}
+    if(st)st.textContent=Math.round(shown)+"%";
   }else{
-    if(fill){fill.className="indeterminate";fill.style.width="";}
+    if(fill){fill.className="";fill.style.width=(row.dataset.percent||"0")+"%";}
     if(st)st.textContent="読み込み中…";
   }
   window.__updateLoadingOverall();

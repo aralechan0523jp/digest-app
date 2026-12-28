@@ -34,6 +34,7 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var loadProgresses: [Progress?] = []
     private var loadCompleted: [Bool] = []
     private var loadFailed: [Bool] = []
+    private var loadDisplayedFraction: [Double] = []
     private var loadingIsVideo = true
     private var progressTimer: Timer?
     private var loadingGeneration = 0
@@ -296,6 +297,7 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         loadProgresses = Array(repeating: nil, count: names.count)
         loadCompleted = Array(repeating: false, count: names.count)
         loadFailed = Array(repeating: false, count: names.count)
+        loadDisplayedFraction = Array(repeating: 0, count: names.count)
         loadingGeneration += 1
 
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
@@ -332,8 +334,8 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         var doneCount = 0
         var fractionSum = 0.0
         var anyMeasured = false
-        // 進捗が取れない行は、バーがゆっくり満ち欠けして「動いてる」と分かるようにする
-        let pulse = 0.22 + 0.14 * sin(Date().timeIntervalSince1970 * 2.4)
+        // 1本ずつ読み込むので、進捗表示は今の1本だけ。待機中は空のままにする
+        let activeIndex = (0..<count).first { !loadCompleted[$0] && !loadFailed[$0] }
         for index in 0..<count {
             let bar = rowProgressViews[index]
             let status = rowStatusLabels[index]
@@ -353,14 +355,21 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
                 status.textColor = UIColor(red: 192.0 / 255.0, green: 57.0 / 255.0, blue: 43.0 / 255.0, alpha: 1.0)
             } else if let progress = loadProgresses[index],
                       progress.fractionCompleted > 0.01 {
-                let fraction = min(max(progress.fractionCompleted, 0.0), 1.0)
+                // 進捗が前後しても、表示は戻さない
+                let fraction = max(loadDisplayedFraction[index],
+                                   min(max(progress.fractionCompleted, 0.0), 1.0))
+                loadDisplayedFraction[index] = fraction
                 fractionSum += fraction
                 anyMeasured = true
                 bar.setProgress(Float(fraction), animated: true)
                 status.text = "\(Int((fraction * 100).rounded()))%"
-            } else {
-                bar.setProgress(Float(pulse), animated: true)
+            } else if index == activeIndex {
+                fractionSum += loadDisplayedFraction[index]
+                bar.setProgress(Float(loadDisplayedFraction[index]), animated: true)
                 status.text = "読み込み中…"
+            } else {
+                bar.setProgress(0, animated: false)
+                status.text = "待機中"
             }
         }
         let overallFraction = fractionSum / Double(count)
@@ -378,6 +387,7 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         loadProgresses = []
         loadCompleted = []
         loadFailed = []
+        loadDisplayedFraction = []
         rowProgressViews = []
         rowStatusLabels = []
         loadingOverlay?.removeFromSuperview()

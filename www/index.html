@@ -664,7 +664,7 @@ function pickMedia(){
       if(failed.length){
         var bad=failed.map(function(i){return placeholders[i];});
         state.items=state.items.filter(function(it){return bad.indexOf(it)<0;});
-        toast(failed.length===placeholders.length?"動画を読み込めませんでした":failed.length+"本読み込めませんでした");
+        toast(failed.length===placeholders.length?"読み込めませんでした。本数や長さを減らして試してね":failed.length+"本読み込めませんでした");
       }
       renderFileList();
       window.__hideLoading();
@@ -787,6 +787,7 @@ $("speedAutoBtn").addEventListener("click",function(){
 /* ---------- step 2: analyze ---------- */
 $("back1Btn").addEventListener("click",function(){ if(!state.analyzing) showStep(1); });
 $("toStep2Btn").addEventListener("click",function(){
+  if(state.srcTotal>1800){ toast("合計30分以内で選んでね（今 "+fmt(state.srcTotal)+"）"); return; }
   showStep(2); analyze();
 });
 function seekTo(v,t){
@@ -1000,7 +1001,7 @@ function analyze(){
     $("toStep3Btn").disabled=false;
   }).catch(function(){
     var e=$("errBox2"); e.hidden=false;
-    e.textContent="動画を読み込めませんでした。別の動画で試してみてね。";
+    e.textContent="うまくいきませんでした。本数や長さを減らして、もう一度試してね。";
   }).then(function(){ state.analyzing=false; });
 }
 /* ---------- ad mock ---------- */

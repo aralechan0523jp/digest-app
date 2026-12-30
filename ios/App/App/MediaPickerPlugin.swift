@@ -38,6 +38,7 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var loadingIsVideo = true
     private var progressTimer: Timer?
     private var loadingGeneration = 0
+    private var loadCancelled = false
 
     @objc func pick(_ call: CAPPluginCall) {
         if savedCall != nil {
@@ -271,8 +272,19 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
             bannerStack.centerYAnchor.constraint(equalTo: banner.centerYAnchor)
         ])
 
+        let cancelBtn = UIButton(type: .system)
+        cancelBtn.setTitle("やめる", for: .normal)
+        cancelBtn.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .heavy)
+        cancelBtn.setTitleColor(teal, for: .normal)
+        cancelBtn.backgroundColor = .white
+        cancelBtn.layer.cornerRadius = 999
+        cancelBtn.layer.borderWidth = 1.5
+        cancelBtn.layer.borderColor = line.cgColor
+        cancelBtn.translatesAutoresizingMaskIntoConstraints = false
+        cancelBtn.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        cancelBtn.addTarget(self, action: #selector(cancelLoading), for: .touchUpInside)
         let spacer = UIView()
-        let stack = UIStackView(arrangedSubviews: [spinnerWrap, label, overall, overallBar, scroll, spacer, banner])
+        let stack = UIStackView(arrangedSubviews: [spinnerWrap, label, overall, overallBar, scroll, spacer, cancelBtn, banner])
         stack.axis = .vertical
         stack.alignment = .fill
         stack.spacing = 12
@@ -396,6 +408,12 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         overallLabel = nil
     }
 
+    @objc private func cancelLoading() {
+        loadCancelled = true
+        loadProgresses.forEach { $0?.cancel() }
+        removeLoadingOverlay()
+    }
+
     /// JS が `hideLoading` を呼び損ねても画面が固まらないよう、数秒で自動的に消す。
     /// （通常は JS 側表示が出た直後に `hideLoading` で消える）
     private func scheduleFailsafeHide() {
@@ -419,6 +437,7 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
                 }
                 return pickingVideo ? "動画\(index + 1)" : "写真\(index + 1)"
             }
+            loadCancelled = false
             showLoadingOverlay(names: names, isVideo: pickingVideo)
         }
         picker.dismiss(animated: true, completion: nil)
@@ -448,7 +467,7 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
 
         // 並列コピーは途中でアプリを落とすと次回その動画が進まなくなることがあるため、1本ずつ順番に読み込む
         func loadOne(_ index: Int, attempt: Int) {
-            if index >= results.count { return }
+            if loadCancelled || index >= results.count { return }
             let result = results[index]
             let provider = result.itemProvider
             let typeId = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: baseType) ?? false })

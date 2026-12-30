@@ -1378,11 +1378,13 @@ Array.prototype.forEach.call(list.querySelectorAll(".menu-item"),function(item){
   <div class="loading-sub" id="loadingSub">動画を読み込んでいます</div>
   <div class="loading-overall-bar" aria-hidden="true"><i id="loadingOverallBar"></i></div>
   <div class="loading-list" id="loadingList"></div>
+  <button id="loadingCancel" type="button" style="border:1.5px solid #e7e3d8;background:#fff;color:#0d9488;border-radius:999px;padding:14px;font-size:16px;font-weight:900">やめる</button>
   <div class="loading-banner"><span class="ad-tag">広告</span><b>サボらんからのお知らせ</b><p>ここにバナー広告が入ります</p></div>
 </div>
 
 <script>
-window.__showLoading=function(sub,names){
+document.getElementById("loadingCancel").addEventListener("click",function(){window.__loadCancelled=true;window.__hideLoading();state.items=state.items.filter(function(it){return !it.loading;});renderFileList();toast("読み込みをやめたよ");});
+window.__showLoading=function(sub,names){window.__loadCancelled=false;
   var o=document.getElementById("loadingOverlay");if(!o)return;
   var list=document.getElementById("loadingList");
   if(names&&names.length&&list){

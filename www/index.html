@@ -674,7 +674,7 @@ function pickMedia(){
     hideNativeLoading();
     window.__hideLoading();
     if(window.console) console.warn("MediaPicker failed", err);
-    if(!/キャンセル/.test(String(err&&err.message||err))) fileInput.click();
+    if(!/キャンセル/.test(String(err&&err.message||err))) toast("読み込めませんでした。長さを減らして試してね");
   });
 }
 $("pickBtn").addEventListener("click",function(){ pickMedia(); });

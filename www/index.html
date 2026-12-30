@@ -815,11 +815,11 @@ function loadVideo(item){
 function sampleVideo(item,onProgress){
   return loadVideo(item).then(function(){
     var dur=item.duration;
-    var interval=Math.max(0.5,dur/160);
+    var interval=Math.max(0.5,dur/(dur>600?80:160)); /* 長い動画は見るコマ数を減らして軽く */
     var times=[];
     for(var t=interval/2;t<dur;t+=interval) times.push(Math.min(t,dur-0.05));
     if(!times.length) times=[Math.max(0,dur/2)];
-    var W=112, H=Math.max(28,Math.round(W*(item.vh||9)/(item.vw||16)));
+    var W=dur>600?80:112, H=Math.max(28,Math.round(W*(item.vh||9)/(item.vw||16)));
     var cv=document.createElement("canvas"); cv.width=W; cv.height=H;
     var cx=cv.getContext("2d",{willReadFrequently:true});
     var samples=[], prevGray=null, idx=0;

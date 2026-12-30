@@ -136,7 +136,7 @@ public class DigestExportPlugin: CAPPlugin, CAPBridgedPlugin {
         let outURL = outDir.appendingPathComponent("digest-\(Int(Date().timeIntervalSince1970)).mp4")
         try? FileManager.default.removeItem(at: outURL)
 
-        guard let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
+        guard let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetMediumQuality /* iPad画面収録等で真っ黒になる対策 */) else {
             throw NSError(domain: "DigestExport", code: 3, userInfo: [NSLocalizedDescriptionKey: "書き出しセッションを作れませんでした"])
         }
         session.outputURL = outURL

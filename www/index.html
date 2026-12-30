@@ -1111,15 +1111,22 @@ function nativeRender(){
   segments=segments.filter(function(x){return x.end>x.start+0.03;});
   var size=canvasSize();
   var plugin=window.Capacitor.Plugins.DigestExport;
-  var listenerP=null;
+  var listenerP=null, lastProg=Date.now(), watchdog=setInterval(function(){
+    if(Date.now()-lastProg>90000){ clearInterval(watchdog); state.cancelRender=false; try{plugin.cancel();}catch(e){}
+      cleanup(); var e=$("errBox3"); e.hidden=false;
+      e.textContent="作成が進まなかったので止めました。動画が長すぎるかも。本数や長さを減らして試してね。";
+      preparePreview(); }
+  },5000);
   try{
     listenerP=plugin.addListener("progress",function(ev){
+      if((ev.value||0)>0) lastProg=Date.now();
       var pct=Math.min(99,Math.round((ev.value||0)*100));
       $("renderBar").style.width=pct+"%";
       $("renderTxt").textContent="作成中… "+pct+"%";
     });
   }catch(e){}
   function cleanup(){
+    clearInterval(watchdog);
     state.rendering=false;
     $("cancelFoot").hidden=true; /* バナーは完成後もそのまま表示 */
     if(listenerP&&listenerP.then) listenerP.then(function(h){ if(h&&h.remove)h.remove(); }).catch(function(){});

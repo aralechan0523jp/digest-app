@@ -52,6 +52,18 @@ public class DigestExportPlugin: CAPPlugin, CAPBridgedPlugin {
             throw NSError(domain: "DigestExport", code: 1, userInfo: [NSLocalizedDescriptionKey: "トラックを作れませんでした"])
         }
 
+        var renderSize = renderSize
+        // iPadで真っ黒になる対策: 出力サイズはJS値でなく実映像の向きから決める
+        if let first = segments.first, let path = first["path"] as? String,
+           let track = AVURLAsset(url: URL(fileURLWithPath: path)).tracks(withMediaType: .video).first {
+            let d = track.naturalSize.applying(track.preferredTransform)
+            let dw = abs(d.width), dh = abs(d.height)
+            if dw > 0 && dh > 0 {
+                let sc = min(1.0, 1280.0 / max(dw, dh))
+                renderSize = CGSize(width: max(2, (dw * sc / 2).rounded() * 2),
+                                    height: max(2, (dh * sc / 2).rounded() * 2))
+            }
+        }
         var cursor = CMTime.zero
         var instructions: [AVMutableVideoCompositionInstruction] = []
         var boundaries: [CMTime] = []

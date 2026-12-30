@@ -275,10 +275,10 @@ public class MediaPickerPlugin: CAPPlugin, CAPBridgedPlugin {
         let cancelBtn = UIButton(type: .system)
         cancelBtn.setTitle("やめる", for: .normal)
         cancelBtn.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .heavy)
-        cancelBtn.setTitleColor(teal, for: .normal)
-        cancelBtn.backgroundColor = .white
-        cancelBtn.layer.cornerRadius = 999
-        cancelBtn.layer.borderWidth = 1.5
+        cancelBtn.setTitleColor(.white, for: .normal)
+        cancelBtn.backgroundColor = teal
+        cancelBtn.layer.cornerRadius = 24
+        cancelBtn.layer.borderWidth = 0
         cancelBtn.layer.borderColor = line.cgColor
         cancelBtn.translatesAutoresizingMaskIntoConstraints = false
         cancelBtn.heightAnchor.constraint(equalToConstant: 48).isActive = true
@@ -530,7 +530,7 @@ extension MediaPickerPlugin: PHPickerViewControllerDelegate {
             let files = collected.keys.sorted().compactMap { collected[$0] }
             if files.isEmpty {
                 self?.removeLoadingOverlay()
-                call.reject("ファイルを読み込めませんでした")
+                call.reject(self?.loadCancelled == true ? "キャンセルしました" : "ファイルを読み込めませんでした")
             } else {
                 // JS 側表示への引き継ぎを待つ（呼ばれなければ数秒で自動消去）
                 self?.scheduleFailsafeHide()

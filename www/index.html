@@ -673,7 +673,7 @@ function pickMedia(){
     hideNativeLoading();
     window.__hideLoading();
     if(window.console) console.warn("MediaPicker failed", err);
-    fileInput.click();
+    if(!/キャンセル/.test(String(err&&err.message||err))) fileInput.click();
   });
 }
 $("pickBtn").addEventListener("click",function(){ pickMedia(); });
@@ -1378,7 +1378,7 @@ Array.prototype.forEach.call(list.querySelectorAll(".menu-item"),function(item){
   <div class="loading-sub" id="loadingSub">動画を読み込んでいます</div>
   <div class="loading-overall-bar" aria-hidden="true"><i id="loadingOverallBar"></i></div>
   <div class="loading-list" id="loadingList"></div>
-  <button id="loadingCancel" type="button" style="border:1.5px solid #e7e3d8;background:#fff;color:#0d9488;border-radius:999px;padding:14px;font-size:16px;font-weight:900">やめる</button>
+  <button id="loadingCancel" type="button" style="border:0;background:#0d9488;color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.35);border-radius:999px;padding:14px;font-size:16px;font-weight:900">やめる</button>
   <div class="loading-banner"><span class="ad-tag">広告</span><b>サボらんからのお知らせ</b><p>ここにバナー広告が入ります</p></div>
 </div>
 

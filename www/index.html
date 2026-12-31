@@ -1459,7 +1459,7 @@ window.__hideLoading=function(){var o=document.getElementById("loadingOverlay");
    全面広告が読み込めない時は待たずに次へ進む。 */
 (function(){
   var BANNER_ID="ca-app-pub-2730936218969824/5360926160", INTER_ID="ca-app-pub-2730936218969824/7304049875", BANNER_SEL="#analyzePane .ad-card-inline,#renderAd,#loadingOverlay .loading-banner";
-  var ADMOB_TEST_MODE=true; /* ←公開前にfalseへ */
+  var ADMOB_TEST_MODE=false; /* ←公開前にfalseへ */
   if(ADMOB_TEST_MODE){BANNER_ID="ca-app-pub-3940256099942544/2934735716";INTER_ID="ca-app-pub-3940256099942544/4411468910";}
   var cap=window.Capacitor;
   var AdMob=(cap&&cap.Plugins&&cap.Plugins.AdMob)||null;
